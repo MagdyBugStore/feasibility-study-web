@@ -70,9 +70,44 @@ function Node({ node, depth }) {
         </span>
         <span className="node-cum" title="نسبته من المنتج النهائي">{fmt(node.cumulative)}</span>
       </div>
-      {hasKids && open && (
+      {hasKids && open && <Children nodes={node.children} depth={depth + 1} />}
+    </li>
+  )
+}
+
+// Display-only grouping: sub-products first, then terminals grouped by type
+// (labor / energy / scattered) under a header node that sums its members.
+function Children({ nodes, depth }) {
+  const products = nodes.filter((n) => !n.terminal)
+  const groups = ORDER.map((t) => ({ t, list: nodes.filter((n) => n.terminal === t) })).filter((g) => g.list.length)
+  return (
+    <ul>
+      {products.map((c) => <Node key={c.id} node={c} depth={depth} />)}
+      {groups.map(({ t, list }) => <Group key={t} type={t} list={list} depth={depth} />)}
+    </ul>
+  )
+}
+
+function Group({ type, list, depth }) {
+  const [open, setOpen] = useState(depth < 1)
+  const percent = list.reduce((s, n) => s + n.percent, 0)
+  const cumulative = list.reduce((s, n) => s + n.cumulative, 0)
+  return (
+    <li className={`node group group-${type}`}>
+      <div className="node-row">
+        <button className="toggle" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? 'اقفل الفرع' : 'افتح الفرع'}>
+          {open ? '−' : '+'}
+        </button>
+        <span className="node-name">{TYPES[type].label} <span className="muted count">({list.length})</span></span>
+        <span className="node-local">
+          <span className="bar"><i style={{ width: `${percent}%` }} /></span>
+          {fmt(percent)}
+        </span>
+        <span className="node-cum">{fmt(cumulative)}</span>
+      </div>
+      {open && (
         <ul>
-          {node.children.map((c) => <Node key={c.id} node={c} depth={depth + 1} />)}
+          {list.map((c) => <Node key={c.id} node={c} depth={depth + 1} />)}
         </ul>
       )}
     </li>
@@ -119,9 +154,9 @@ export default function Product() {
               <span>من المنتج</span>
             </div>
           </div>
-          <ul className="tree">
-            {tree.children.map((c) => <Node key={c.id} node={c} depth={0} />)}
-          </ul>
+          <div className="tree">
+            <Children nodes={tree.children} depth={0} />
+          </div>
           <p className="footnote">
             أي مدخل نسبته أقل من {threshold}% من الأب المباشر بيقف عنده الفرع ويتحسب مشتت، ونصيبه الفعلي بيدخل في مجموع المنتج.
           </p>
