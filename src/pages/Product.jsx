@@ -253,6 +253,11 @@ function EndItems({ productId, reason, unit, onClose }) {
 
 // Bottom of the page: every source behind the numbers (this product and every product it links to),
 // and the data itself as JSON in the import API's shape.
+// Readable link text: decoded (Arabic paths show as Arabic), without the scheme.
+const prettyUrl = (u) => {
+  try { return decodeURI(u).replace(/^https?:\/\//, '') } catch { return u }
+}
+
 function SourcesSection({ productId }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
@@ -305,7 +310,7 @@ function SourcesSection({ productId }) {
                     .filter(Boolean)
                     .map((el, i) => <span key={i}>{i > 0 && ' · '}{el}</span>)}
                 </div>
-                {src.url && <a href={src.url} target="_blank" rel="noreferrer noopener" dir="ltr">{src.url}</a>}
+                {src.url && <a className="src-url" href={src.url} target="_blank" rel="noreferrer noopener" title={src.url}>{prettyUrl(src.url)}</a>}
                 {src.where.length > 0 && (
                   <div className="muted small-where">
                     {src.where.length > 3 ? `${src.where.slice(0, 3).join('، ')} و${src.where.length - 3} غيرهم` : src.where.join('، ')}
@@ -424,7 +429,7 @@ export default function Product() {
       </nav>
 
       <header className="product-head">
-        <h1>{product.name}<span className="h1-sub">: توزيع سعر الـ{unit}</span></h1>
+        <h1>{product.name}<span className="h1-sub">توزيع سعر الـ{unit}</span></h1>
         {product.description && <p className="desc">{product.description}</p>}
         {product.breakdownDate && <p className="updated muted">تحديث {monthLabel(product.breakdownDate)}</p>}
         <div className="flags">
