@@ -85,6 +85,24 @@ a { color: inherit; }
 .link-btn { text-decoration: underline; color: var(--ink-2) !important; font-size: 13px !important; }
 .node.dim > .node-row { opacity: .3; }
 
+.end-items { --r: var(--ink-2); margin: -16px 0 36px; padding: 14px 16px; background: var(--sheet); border: 1px solid var(--line); border-inline-start: 5px solid var(--r); border-radius: 6px; }
+.end-items-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.end-items-head h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; font: 700 20px var(--display); }
+.end-items-head .reason { font-size: 14px; padding: 2px 10px; }
+.small { font-size: 13px; margin: 6px 0 10px; }
+.ei-list { list-style: none; margin: 0; padding: 0; }
+.ei-list > li { padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.ei-row { display: grid; grid-template-columns: minmax(0, 1fr) 160px 64px; gap: 10px; align-items: center; }
+.ei-row .bar i { background: var(--r); }
+.ei-name { overflow-wrap: anywhere; }
+.ei-num { font-variant-numeric: tabular-nums; text-align: end; }
+.ei-places { background: none; border: 0; padding: 0; margin-top: 2px; cursor: pointer; color: var(--ink-2); font: inherit; font-size: 12.5px; }
+.ei-places:hover { color: var(--ink); text-decoration: underline; }
+.ei-paths { list-style: none; margin: 4px 0 2px; padding: 6px 10px; background: var(--paper); border-radius: 4px; font-size: 13px; color: var(--ink-2); }
+.ei-paths li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+.ei-paths li span:first-child { overflow-wrap: anywhere; }
+.small-btn { margin-top: 10px; font-size: 13px; padding: 4px 12px; }
+
 .tree-panel { background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; padding: 20px 20px 16px; }
 .panel-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
 .panel-head h2 { font: 700 22px var(--display); margin: 0; }
@@ -149,6 +167,8 @@ a { color: inherit; }
   .node-row { grid-template-columns: 26px minmax(0, 1fr) 64px 130px; }
   .legend-cols { grid-template-columns: 64px 130px; }
   .endbar-bar { height: 44px; }
+  .ei-row { grid-template-columns: minmax(0, 1fr) 56px; }
+  .ei-row .bar { display: none; }
 }
 @media (max-width: 480px) {
   .page { padding: 24px 16px 60px; }

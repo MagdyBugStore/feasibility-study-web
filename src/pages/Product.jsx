@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api, pct, num, STAGE_COLORS } from '../api'
 import { REASONS, REASON_ORDER, ReasonBadge } from '../reasons.jsx'
 
@@ -183,6 +183,67 @@ function EndBar({ totals, completeness, focus, setFocus }) {
   )
 }
 
+// Section under the bar: every item of the chosen end type, through linked products, merged by name.
+function EndItems({ productId, reason, unit, onClose }) {
+  const [data, setData] = useState(null)
+  const [error, setError] = useState('')
+  const [all, setAll] = useState(false)
+  const [openKey, setOpenKey] = useState(null)
+  useEffect(() => {
+    setData(null)
+    setError('')
+    setAll(false)
+    api(`/products/${productId}/ends/${reason}`).then(setData).catch((e) => setError(e.message))
+  }, [productId, reason])
+  const r = REASONS[reason]
+  const LIMIT = 15
+  const items = data ? (all ? data.items : data.items.slice(0, LIMIT)) : []
+  return (
+    <section className={`end-items r-${reason}`} aria-live="polite">
+      <div className="end-items-head">
+        <h2><ReasonBadge reason={reason} /> {data ? `${pct(data.total)} من سعر الـ${unit}` : ''}</h2>
+        <button className="link-btn" onClick={onClose}>إخفاء</button>
+      </div>
+      <p className="muted small">
+        كل بنود «{r.label}» اللي سعر الـ{unit} بيوصلها، حتى جوه المنتجات المربوطة، ومجمّعة بالاسم.
+        {data && ` ${data.count} بند.`}
+      </p>
+      {error && <p className="error">{error}</p>}
+      {!data && !error && <p className="muted">بنجمّع البنود…</p>}
+      {data && (
+        <ol className="ei-list">
+          {items.map((it) => {
+            const key = `${it.name}|${it.spec || ''}`
+            const open = openKey === key
+            return (
+              <li key={key}>
+                <div className="ei-row">
+                  <span className="ei-name"><b>{it.name}</b>{it.spec && <span className="spec"> {it.spec}</span>}</span>
+                  <span className="bar"><i style={{ width: `${Math.min((it.share / data.items[0].share) * 100, 100)}%` }} /></span>
+                  <b className="ei-num">{pct(it.share)}</b>
+                </div>
+                <button className="ei-places" onClick={() => setOpenKey(open ? null : key)} aria-expanded={open}>
+                  {it.places.length === 1 ? 'مكان واحد' : `${it.places.length} أماكن`} {open ? '▴' : '▾'}
+                </button>
+                {open && (
+                  <ul className="ei-paths">
+                    {it.places.map((pl, i) => (
+                      <li key={i}><span>{pl.path.join(' › ') || 'مباشرة'}</span><span className="ei-num">{pct(pl.share)}</span></li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            )
+          })}
+        </ol>
+      )}
+      {data && data.items.length > LIMIT && (
+        <button className="btn small-btn" onClick={() => setAll(!all)}>{all ? 'أقل' : `عرض الكل (${data.items.length})`}</button>
+      )}
+    </section>
+  )
+}
+
 function flatten(nodes, path = [], out = []) {
   for (const n of nodes) {
     out.push({ ...n, depth: path.length, path: [...path, n.name].join(' › ') })
@@ -212,11 +273,13 @@ export default function Product() {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [expand, setExpand] = useState({ open: false, n: 0 })
-  const [focus, setFocusRaw] = useState(null)
+  const [params, setParams] = useSearchParams()
+  const focus = BAR_ORDER.includes(params.get('end')) ? params.get('end') : null
   const [details, setDetailsRaw] = useState(readDetails)
   const setDetails = (v) => { setDetailsRaw(v); writeDetails(v) }
+  // The chosen end type lives in the URL (?end=rent) so the view can be shared.
   const setFocus = (r) => {
-    setFocusRaw(r)
+    setParams(r ? { end: r } : {}, { replace: true })
     if (r) setExpand((e) => ({ open: true, n: e.n + 1 }))
   }
 
@@ -258,6 +321,7 @@ export default function Product() {
       </header>
 
       <EndBar totals={data.endTotals} completeness={data.completeness} focus={focus} setFocus={setFocus} />
+      {focus && <EndItems productId={id} reason={focus} unit={unit} onClose={() => setFocus(null)} />}
 
       <section className="tree-panel">
         <div className="panel-head">
