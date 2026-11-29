@@ -98,7 +98,7 @@ function Completeness({ value }) {
   if (value == null) return null
   const v = Math.max(0, Math.min(100, value))
   return (
-    <div className="complete" title="نصيب السعر اللي فروعه وصلت لنهاية: أجر عمالة، طاقة، هامش ربح، أو مشتّت">
+    <div className="complete" title="نصيب السعر اللي فروعه وصلت لنهاية: أجر عمالة، طاقة، هامش ربح، إيجار، أو مشتّت">
       <div className="complete-head">
         <b>{pct(v)} مكتمل التفصيل</b>
         <span className="muted">الباقي {pct(100 - v)} لسه محتاج تفصيل</span>
@@ -117,7 +117,7 @@ function ReasonLegend({ nodes }) {
   return (
     <div className="reason-legend">
       <p className="muted">
-        الفرع بينتهي بس عند واحد من 4: أجر عمالة، طاقة، هامش ربح، أو بند مشتّت (أقل من 1% من اللي فوقه).
+        الفرع بينتهي بس عند واحد من 5: أجر عمالة، طاقة، هامش ربح، إيجار، أو بند مشتّت (أقل من 1% من اللي فوقه).
         أي بند تاني لسه مش نهاية:
       </p>
       <ul>

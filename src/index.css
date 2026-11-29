@@ -115,6 +115,7 @@ a { color: inherit; }
 .r-icon { flex: none; }
 .r-labor { --r: var(--labor); }
 .r-energy { --r: var(--energy); }
+.r-rent { --r: var(--s4); }
 .r-scattered { --r: var(--scattered); }
 .r-profit { --r: var(--product); }
 .r-linked { --r: var(--s2); }
