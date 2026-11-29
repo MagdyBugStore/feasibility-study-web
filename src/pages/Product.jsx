@@ -1,10 +1,13 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { api, pct, num, STAGE_COLORS, fullName } from '../api'
+import { api, pct, num, STAGE_COLORS } from '../api'
 import { REASONS, REASON_ORDER, ReasonBadge } from '../reasons.jsx'
 
 // { open: bool, n: counter } — bumping n tells every node to open/close.
 const Expand = createContext({ open: false, n: 0 })
+// End type picked on the top bar (or null): other leaves are dimmed.
+const Focus = createContext(null)
+const hasReason = (n, r) => (n.children?.length ? n.children.some((c) => hasReason(c, r)) : n.endReason === r)
 // Product-level sources, shown for nodes that have none of their own.
 const ProductSources = createContext([])
 
@@ -30,6 +33,7 @@ function GapNote({ node }) {
 function Node({ node, depth, unit, parentName, color }) {
   const expand = useContext(Expand)
   const productSources = useContext(ProductSources)
+  const focus = useContext(Focus)
   const [open, setOpen] = useState(depth < 1)
   const [showSrc, setShowSrc] = useState(false)
   useEffect(() => { if (expand.n) setOpen(expand.open) }, [expand])
@@ -41,7 +45,7 @@ function Node({ node, depth, unit, parentName, color }) {
   const linked = node.linkedProduct
 
   return (
-    <li className={`node ${isItem ? 'item' : 'group'} depth-${Math.min(depth, 2)}`} style={{ '--c': color }}>
+    <li className={`node ${isItem ? 'item' : 'group'} depth-${Math.min(depth, 2)} ${focus && !hasReason(node, focus) ? 'dim' : ''}`} style={{ '--c': color }}>
       <div className="node-row">
         {kids.length ? (
           <button className="toggle" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? 'اقفل' : 'افتح'}>
@@ -94,22 +98,6 @@ function Node({ node, depth, unit, parentName, color }) {
   )
 }
 
-function Completeness({ value }) {
-  if (value == null) return null
-  const v = Math.max(0, Math.min(100, value))
-  return (
-    <div className="complete" title="نصيب السعر اللي فروعه وصلت لنهاية: أجر عمالة، طاقة، هامش ربح، إيجار، أو مشتّت">
-      <div className="complete-head">
-        <b>{pct(v)} مكتمل التفصيل</b>
-        <span className="muted">الباقي {pct(100 - v)} لسه محتاج تفصيل</span>
-      </div>
-      <div className="complete-bar" role="progressbar" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100}>
-        <i style={{ width: `${v}%` }} />
-      </div>
-    </div>
-  )
-}
-
 function ReasonLegend({ nodes }) {
   const used = new Set(flatten(nodes).filter((n) => !n.children?.length).map((n) => n.endReason || 'pending'))
   const list = REASON_ORDER.filter((r) => REASONS[r].end || used.has(r))
@@ -129,56 +117,47 @@ function ReasonLegend({ nodes }) {
   )
 }
 
-// Stacked bar of stages; click a stage to see its own split underneath.
-function Distribution({ stages, unit }) {
-  const [sel, setSel] = useState(0)
-  const [hover, setHover] = useState(null)
-  const stage = stages[sel]
-  const sub = stage?.children || []
+const BAR_ORDER = ['labor', 'energy', 'rent', 'profit', 'scattered', 'linked', 'pending']
+const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
+const monthLabel = (d) => {
+  const m = /^(\d{4})-(\d{1,2})/.exec(d || '')
+  return m ? `${MONTHS[Number(m[2]) - 1]} ${m[1]}` : d
+}
+
+// Top bar: the whole price split by how each branch ends. Click a segment to highlight those leaves.
+function EndBar({ totals, completeness, focus, setFocus }) {
+  const segs = BAR_ORDER.map((r) => ({ r, v: totals?.[r] || 0 })).filter((x) => x.v > 0)
+  const toggle = (r) => setFocus(focus === r ? null : r)
   return (
-    <section className="dist" aria-label="توزيع السعر على المراحل">
-      <div className="dist-bar" role="tablist">
-        {stages.map((s, i) => (
+    <section className="endbar" aria-label="توزيع السعر حسب نهاية الفرع">
+      <div className="endbar-head">
+        <b>{pct(completeness)} مكتمل التفصيل</b>
+        <span className="muted">وصل لنهاية: عمالة أو طاقة أو إيجار أو هامش ربح أو مشتّت</span>
+      </div>
+      <div className="endbar-bar">
+        {segs.map(({ r, v }) => (
           <button
-            key={s.id || s.name}
-            role="tab"
-            aria-selected={i === sel}
-            className={`seg ${i === sel ? 'on' : ''}`}
-            style={{ flexGrow: s.percentOfTotal, background: STAGE_COLORS[i % STAGE_COLORS.length] }}
-            onClick={() => setSel(i)}
-            onMouseEnter={() => setHover(s)}
-            onMouseLeave={() => setHover(null)}
-            title={`${s.name}: ${pct(s.percentOfTotal)}`}
+            key={r}
+            className={`eseg r-${r} ${focus && focus !== r ? 'dim' : ''}`}
+            style={{ flexGrow: v }}
+            onClick={() => toggle(r)}
+            aria-pressed={focus === r}
+            title={`${REASONS[r].label}: ${pct(v)}`}
           >
-            {s.percentOfTotal >= 7 && <span>{pct(s.percentOfTotal)}</span>}
+            {v >= 6 && <span>{pct(v)}</span>}
           </button>
         ))}
       </div>
-      <ul className="dist-legend">
-        {stages.map((s, i) => (
-          <li key={s.id || s.name} className={i === sel ? 'on' : ''}>
-            <button onClick={() => setSel(i)}>
-              <i style={{ background: STAGE_COLORS[i % STAGE_COLORS.length] }} />
-              {s.name} <b>{pct(s.percentOfTotal)}</b>
+      <ul className="endbar-legend">
+        {segs.map(({ r, v }) => (
+          <li key={r}>
+            <button className={focus === r ? 'on' : ''} onClick={() => toggle(r)} aria-pressed={focus === r}>
+              <ReasonBadge reason={r} /> <b>{pct(v)}</b>
             </button>
           </li>
         ))}
+        {focus && <li><button className="link-btn" onClick={() => setFocus(null)}>اعرض الكل</button></li>}
       </ul>
-      <p className="dist-caption muted">
-        {hover ? `${fullName(hover)}: ${pct(hover.percentOfTotal)} من سعر الـ${unit}` : 'دوس على أي مرحلة عشان تشوف تفصيلها'}
-      </p>
-      {stage && sub.length > 0 && (
-        <div className="dist-sub" style={{ '--c': STAGE_COLORS[sel % STAGE_COLORS.length] }}>
-          <h3>{stage.name} <span className="muted">{pct(stage.percentOfTotal)} من سعر الـ{unit}</span></h3>
-          {sub.map((c) => (
-            <div key={c.id || c.name} className="sub-row">
-              <span className="sub-name">{fullName(c)}</span>
-              <span className="bar"><i style={{ width: `${Math.min(c.percentOfParent, 100)}%` }} /></span>
-              <span className="sub-num">{pct(c.percentOfParent)} <span className="muted">من المرحلة · {pct(c.percentOfTotal)} من الكلي</span></span>
-            </div>
-          ))}
-        </div>
-      )}
     </section>
   )
 }
@@ -212,6 +191,11 @@ export default function Product() {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [expand, setExpand] = useState({ open: false, n: 0 })
+  const [focus, setFocusRaw] = useState(null)
+  const setFocus = (r) => {
+    setFocusRaw(r)
+    if (r) setExpand((e) => ({ open: true, n: e.n + 1 }))
+  }
 
   useEffect(() => {
     setData(null)
@@ -224,7 +208,7 @@ export default function Product() {
 
   const { product, children } = data
   const unit = product.unit
-  const anyEstimate = flatten(children).some((n) => n.estimate)
+  document.title = `${product.name}: توزيع سعر الـ${unit}`
 
   const printPdf = () => {
     setExpand((e) => ({ open: true, n: e.n + 1 }))
@@ -240,21 +224,16 @@ export default function Product() {
       </nav>
 
       <header className="product-head">
-        <h1>{product.name}</h1>
-        <p className="unit">
-          توزيع سعر الـ<b>{unit}</b> = 100%
-          {product.breakdownDate && <span className="muted"> · نسب {product.breakdownDate}</span>}
-          {anyEstimate && <span className="muted"> · نسب تقديرية</span>}
-        </p>
+        <h1>{product.name}<span className="h1-sub">: توزيع سعر الـ{unit}</span></h1>
+        {product.description && <p className="desc">{product.description}</p>}
+        {product.breakdownDate && <p className="updated muted">تحديث {monthLabel(product.breakdownDate)}</p>}
         <div className="flags">
           {product.status !== 'published' && <span className="flag warn">مسودة</span>}
           {(product.incomplete || !data.balanced) && <span className="flag warn">غير مكتمل: في مستوى مجموعه مش 100%</span>}
         </div>
-        {product.description && <p className="desc">{product.description}</p>}
-        <Completeness value={data.completeness} />
       </header>
 
-      <Distribution stages={children} unit={unit} />
+      <EndBar totals={data.endTotals} completeness={data.completeness} focus={focus} setFocus={setFocus} />
 
       <section className="tree-panel">
         <div className="panel-head">
@@ -269,6 +248,7 @@ export default function Product() {
         </div>
         <div className="legend-cols"><span>من الأب</span><span>من الكلي</span></div>
         <ReasonLegend nodes={children} />
+        <Focus.Provider value={focus}>
         <Expand.Provider value={expand}>
           <ProductSources.Provider value={product.sources || []}>
           <ul className="tree">
@@ -278,6 +258,7 @@ export default function Product() {
           </ul>
           </ProductSources.Provider>
         </Expand.Provider>
+        </Focus.Provider>
         <p className="footnote">
           كل النسب من السعر النهائي اللي الزبون بيدفعه، من غير أسعار بالجنيه. «من الأب» = نصيب البند من البند اللي فوقه
           مباشرةً، و«من الكلي» = نصيبه من سعر الـ{unit} كله. مرّر على البند أو دوس «المصدر» عشان تشوف مصدره.
