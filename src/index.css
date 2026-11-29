@@ -125,7 +125,6 @@ a { color: inherit; }
 .r-energy { --r: var(--energy); }
 .r-rent { --r: var(--s4); }
 .r-scattered { --r: var(--scattered); }
-.r-profit { --r: var(--product); }
 .r-linked { --r: var(--s2); }
 .r-pending { --r: var(--warn); border-style: dashed; border-width: 1.5px; background: transparent; font-style: italic; }
 .reason-link { text-decoration: none; }

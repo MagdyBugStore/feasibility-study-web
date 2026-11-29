@@ -121,7 +121,7 @@ function ReasonLegend({ nodes }) {
   return (
     <div className="reason-legend">
       <p className="muted">
-        الفرع بينتهي بس عند واحد من 5: أجر عمالة، طاقة، هامش ربح، إهلاك (استخدام أي معدة أو مكان)، أو بند مشتّت (أقل من 1% من اللي فوقه).
+        الفرع بينتهي بس عند واحد من 4: أجر عمالة (ومعاه الربح كعائد صاحب العمل)، طاقة، إهلاك (استخدام أي معدة أو مكان)، أو بند مشتّت (أقل من 1% من اللي فوقه).
         أي بند تاني لسه مش نهاية:
       </p>
       <ul>
@@ -133,7 +133,7 @@ function ReasonLegend({ nodes }) {
   )
 }
 
-const BAR_ORDER = ['labor', 'energy', 'rent', 'profit', 'scattered', 'linked', 'pending']
+const BAR_ORDER = ['labor', 'energy', 'rent', 'scattered', 'linked', 'pending']
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
 const monthLabel = (d) => {
   const m = /^(\d{4})-(\d{1,2})/.exec(d || '')
@@ -148,7 +148,7 @@ function EndBar({ totals, completeness, focus, setFocus }) {
     <section className="endbar" aria-label="توزيع السعر حسب نهاية الفرع">
       <div className="endbar-head">
         <b>{pct(completeness)} مكتمل التفصيل</b>
-        <span className="muted">وصل لنهاية: عمالة أو طاقة أو إهلاك أو هامش ربح أو مشتّت</span>
+        <span className="muted">وصل لنهاية: عمالة (شامل الربح) أو طاقة أو إهلاك أو مشتّت</span>
       </div>
       <div className="endbar-bar">
         {segs.map(({ r, v }) => (
