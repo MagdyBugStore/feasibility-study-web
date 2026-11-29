@@ -253,7 +253,7 @@ function EndItems({ productId, reason, unit, onClose }) {
 
 // Bottom of the page: every source behind the numbers (this product and every product it links to),
 // and the data itself as JSON in the import API's shape.
-function SourcesSection({ productId, name }) {
+function SourcesSection({ productId }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [showJson, setShowJson] = useState(false)
@@ -285,12 +285,6 @@ function SourcesSection({ productId, name }) {
   }
   const withUrl = sources.filter((s) => s.url)
   const json = data ? JSON.stringify(data, null, 2) : ''
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
-    const a = Object.assign(document.createElement('a'), { href: url, download: `${name}.json` })
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
 
   return (
     <section className="sources" aria-labelledby="sources-h">
@@ -325,12 +319,40 @@ function SourcesSection({ productId, name }) {
             <p className="muted small">نفس الشكل اللي بيقبله API الاستيراد، فيه المنتج ده وكل المنتجات المربوطة بيه.</p>
             <div className="tools">
               <button className="btn" onClick={() => setShowJson(!showJson)} aria-expanded={showJson}>{showJson ? 'إخفاء JSON' : 'عرض JSON'}</button>
-              <button className="btn" onClick={download}>تنزيل JSON</button>
             </div>
             {showJson && <pre className="json" dir="ltr">{json}</pre>}
           </div>
         </>
       )}
+    </section>
+  )
+}
+
+// End of the page: related topics for the visitor. Planned ones are marked «قريبًا» until researched.
+function Suggestions({ list }) {
+  if (!list?.length) return null
+  return (
+    <section className="suggest" aria-labelledby="suggest-h">
+      <h2 id="suggest-h">اقتراحات تشوفها</h2>
+      <ul className="suggest-grid">
+        {list.map((s, i) => (
+          <li key={i} className={s.linkedProduct ? 'ready' : 'planned'}>
+            {s.linkedProduct ? (
+              <Link to={`/products/${s.linkedProduct.id}`}>
+                <b>{s.title}</b>
+                {s.note && <span className="muted">{s.note}</span>}
+                <span className="s-tag go">افتح ←</span>
+              </Link>
+            ) : (
+              <div>
+                <b>{s.title}</b>
+                {s.note && <span className="muted">{s.note}</span>}
+                <span className="s-tag soon">قريبًا</span>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
@@ -448,7 +470,8 @@ export default function Product() {
         </p>
       </section>
 
-      <SourcesSection productId={id} name={product.name} />
+      <SourcesSection productId={id} />
+      <Suggestions list={data.suggestions} />
     </div>
   )
 }
