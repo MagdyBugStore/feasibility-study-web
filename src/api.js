@@ -6,11 +6,11 @@ export async function api(path) {
   return res.json()
 }
 
-export const TYPES = {
-  labor: { label: 'عمالة', color: 'var(--labor)' },
-  energy: { label: 'طاقة', color: 'var(--energy)' },
-  scattered: { label: 'مشتت', color: 'var(--scattered)' },
-  unresolved: { label: 'غير مُفصّل', color: 'var(--unresolved)' },
-}
+const trim = (s) => (s.includes('.') ? s.replace(/\.?0+$/, '') : s)
+export const pct = (n) => trim(Number(n).toFixed(n >= 10 ? 1 : 2)) + '%'
+export const num = (n) => trim(Number(n).toFixed(4))
 
-export const fmt = (n) => (n >= 10 ? n.toFixed(1) : n >= 1 ? n.toFixed(2) : n.toFixed(2)).replace(/\.?0+$/, '') + '%'
+// Stage colors, in order.
+export const STAGE_COLORS = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)', 'var(--s7)', 'var(--s8)']
+
+export const fullName = (n) => (n.spec ? `${n.name} ${n.spec}` : n.name)

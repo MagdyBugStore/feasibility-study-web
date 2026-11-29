@@ -8,7 +8,7 @@ export default function Home() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    Promise.all([api('/categories'), api('/products')])
+    Promise.all([api('/categories'), api('/products?status=published')])
       .then(([c, p]) => { setCats(c); setProducts(p) })
       .catch((e) => setError(e.message))
   }, [])
@@ -16,15 +16,15 @@ export default function Home() {
   return (
     <div className="page">
       <header className="masthead">
-        <h1>تشريح التكلفة</h1>
+        <h1>توزيع سعر المنتج</h1>
         <p>
-          افتح أي منتج وتتبّع تكلفته فرعًا فرعًا، لحد ما توصل لأصلها:
-          <b className="t-labor"> عمالة</b>، <b className="t-energy">طاقة</b>، أو
-          <b className="t-scattered"> مشتت</b> أقل من 1%.
+          السعر اللي الزبون بيدفعه، بيتوزّع على إيه بالظبط؟ كل منتج هنا = 100%، متقسم على مراحل سلسلة القيمة،
+          وكل مرحلة على بنودها الدقيقة بمواصفتها وكميتها. <b>نسب بس، من غير أسعار</b>، لأن الأسعار بتتغير والنسب بتفضل.
         </p>
       </header>
 
       {error && <p className="error">{error}. تأكد إن السيرفر شغال وحاول تاني.</p>}
+      {!error && !products.length && <p className="muted">مفيش منتجات منشورة لسه.</p>}
 
       <div className="index">
         {cats.map((c) => {
@@ -39,7 +39,10 @@ export default function Home() {
                   <li key={p._id}>
                     <Link to={`/products/${p._id}`}>
                       <span className="index-name">{p.name}</span>
-                      <span className="index-meta">{p.components.length} مدخل مباشر</span>
+                      <span className="index-meta">
+                        لكل {p.unit}
+                        {p.incomplete && ' · غير مكتمل'}
+                      </span>
                     </Link>
                   </li>
                 ))}
