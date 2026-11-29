@@ -307,9 +307,9 @@ function SourcesSection({ productId, name }) {
             {sources.map((src, i) => (
               <li key={i}>
                 <div>
-                  {src.title && <b>{src.title}</b>}
-                  {src.date && <span className="muted"> · {src.date}</span>}
-                  {src.note && <span> · {src.note}</span>}
+                  {[src.title && <b key="t">{src.title}</b>, src.note && <span key="n">{src.note}</span>, src.date && <span key="d" className="muted">{src.date}</span>]
+                    .filter(Boolean)
+                    .map((el, i) => <span key={i}>{i > 0 && ' · '}{el}</span>)}
                 </div>
                 {src.url && <a href={src.url} target="_blank" rel="noreferrer noopener" dir="ltr">{src.url}</a>}
                 {src.where.length > 0 && (
