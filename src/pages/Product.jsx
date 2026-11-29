@@ -1,13 +1,16 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api, pct, num, STAGE_COLORS, fullName } from '../api'
+import { REASONS, REASON_ORDER, ReasonBadge } from '../reasons.jsx'
 
 // { open: bool, n: counter } — bumping n tells every node to open/close.
 const Expand = createContext({ open: false, n: 0 })
+// Product-level sources, shown for nodes that have none of their own.
+const ProductSources = createContext([])
 
-function sourceText(n) {
-  const s = n.source || {}
-  return [s.title, s.date, s.note, s.url].filter(Boolean).join(' · ')
+function sourceText(n, fallback) {
+  const s = n.source || fallback || {}
+  return [s.title, s.date, s.note, s.url, n.estimate ? 'تقديري' : ''].filter(Boolean).join(' · ')
 }
 
 // Investor line: «علف مركز 19% بروتين: 0.45 كجم لكل لتر، 14.85% من سعر اللتر (45% من الأعلاف)»
@@ -23,12 +26,16 @@ function GapNote({ node }) {
 
 function Node({ node, depth, unit, parentName, color }) {
   const expand = useContext(Expand)
+  const productSources = useContext(ProductSources)
   const [open, setOpen] = useState(depth < 1)
   const [showSrc, setShowSrc] = useState(false)
   useEffect(() => { if (expand.n) setOpen(expand.open) }, [expand])
   const kids = node.children || []
-  const src = sourceText(node)
   const isItem = !kids.length
+  const source = node.source || (isItem ? productSources[0] : null)
+  const tip = sourceText(node, isItem ? productSources[0] : null)
+  const canPop = Boolean(node.source) || (isItem && (source || node.estimate))
+  const linked = node.linkedProduct
 
   return (
     <li className={`node ${isItem ? 'item' : 'group'} depth-${Math.min(depth, 2)}`} style={{ '--c': color }}>
@@ -40,7 +47,7 @@ function Node({ node, depth, unit, parentName, color }) {
         ) : (
           <span className="leaf-dot" aria-hidden />
         )}
-        <span className="node-name" title={src || undefined}>
+        <span className="node-name" title={tip || undefined}>
           {isItem ? (
             <span className="line">{itemLine(node, unit, parentName)}</span>
           ) : (
@@ -49,12 +56,16 @@ function Node({ node, depth, unit, parentName, color }) {
               {node.spec && <span className="spec"> {node.spec}</span>}
             </>
           )}
-          {node.estimate && <span className="tag est">تقديري</span>}
-          {src && (
-            <button className="tag src" onClick={() => setShowSrc(!showSrc)} aria-expanded={showSrc}>المصدر</button>
+          {isItem && (node.endReason === 'linked' && linked ? (
+            <Link to={`/products/${linked.id}`} className="reason-link"><ReasonBadge reason="linked" title={`افتح توزيع ${linked.name}`} /></Link>
+          ) : (
+            <ReasonBadge reason={node.endReason} />
+          ))}
+          {linked && node.endReason !== 'linked' && (
+            <Link className="tag link" to={`/products/${linked.id}`}>توزيع {linked.name} ←</Link>
           )}
-          {node.linkedProduct && (
-            <Link className="tag link" to={`/products/${node.linkedProduct.id}`}>توزيع {node.linkedProduct.name} ←</Link>
+          {canPop && (
+            <button className="tag src" onClick={() => setShowSrc(!showSrc)} aria-expanded={showSrc}>المصدر</button>
           )}
           {!isItem && <GapNote node={node} />}
         </span>
@@ -64,10 +75,12 @@ function Node({ node, depth, unit, parentName, color }) {
         </span>
         <span className="node-cum" title={`النسبة من سعر الـ${unit}`}>{pct(node.percentOfTotal)}</span>
       </div>
-      {showSrc && src && (
+      {showSrc && canPop && (
         <p className="src-detail">
-          {node.source.title && <b>{node.source.title}</b>} {node.source.date} {node.source.note}{' '}
-          {node.source.url && <a href={node.source.url} target="_blank" rel="noreferrer noopener">{node.source.url}</a>}
+          {source?.title && <b>{source.title}</b>} {source?.date} {source?.note}{' '}
+          {source?.url && <a href={source.url} target="_blank" rel="noreferrer noopener">{source.url}</a>}
+          {!source && 'مفيش مصدر منشور للبند ده.'}
+          {node.estimate && <span className="est-note"> · تقديري</span>}
         </p>
       )}
       {kids.length > 0 && open && (
@@ -78,6 +91,22 @@ function Node({ node, depth, unit, parentName, color }) {
         </ul>
       )}
     </li>
+  )
+}
+
+function ReasonLegend({ nodes }) {
+  const used = new Set(flatten(nodes).filter((n) => !n.children?.length).map((n) => n.endReason || 'pending'))
+  const list = REASON_ORDER.filter((r) => used.has(r))
+  if (!list.length) return null
+  return (
+    <div className="reason-legend">
+      <p className="muted">كل فرع بينتهي عند بند، والعلامة جنبه بتقول ليه الفرع وقف هنا:</p>
+      <ul>
+        {list.map((r) => (
+          <li key={r}><ReasonBadge reason={r} /> <span className="muted">{REASONS[r].hint}</span></li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -145,11 +174,11 @@ function flatten(nodes, path = [], out = []) {
 
 function exportExcel(data) {
   const { product } = data
-  const head = ['المستوى', 'المسار', 'البند', 'المواصفة', 'الكمية لكل وحدة', 'وحدة الكمية', 'النسبة من الأب %', `النسبة من سعر الـ${product.unit} %`, 'تقديري', 'المصدر']
+  const head = ['المستوى', 'المسار', 'البند', 'المواصفة', 'الكمية لكل وحدة', 'وحدة الكمية', 'النسبة من الأب %', `النسبة من سعر الـ${product.unit} %`, 'نهاية الفرع', 'تقديري', 'المصدر']
   const rows = flatten(data.children).map((n) => [
     ['مرحلة', 'مجموعة'][n.depth] || 'بند',
     n.path, n.name, n.spec || '', n.quantity ?? '', n.quantityUnit || '',
-    n.percentOfParent, n.percentOfTotal, n.estimate ? 'نعم' : '', sourceText(n),
+    n.percentOfParent, n.percentOfTotal, n.endReason ? REASONS[n.endReason]?.label || '' : '', n.estimate ? 'نعم' : '', (n.source ? [n.source.title, n.source.date, n.source.note, n.source.url].filter(Boolean).join(' · ') : ''),
   ])
   const esc = (v) => `"${String(v).replace(/"/g, '""')}"`
   const csv = [[`${product.name} (لكل ${product.unit})`], head, ...rows].map((r) => r.map(esc).join(',')).join('\r\n')
@@ -193,11 +222,14 @@ export default function Product() {
 
       <header className="product-head">
         <h1>{product.name}</h1>
-        <p className="unit">توزيع سعر الـ<b>{unit}</b> = 100%{product.breakdownDate && <span className="muted"> · نسب {product.breakdownDate}</span>}</p>
+        <p className="unit">
+          توزيع سعر الـ<b>{unit}</b> = 100%
+          {product.breakdownDate && <span className="muted"> · نسب {product.breakdownDate}</span>}
+          {anyEstimate && <span className="muted"> · نسب تقديرية</span>}
+        </p>
         <div className="flags">
           {product.status !== 'published' && <span className="flag warn">مسودة</span>}
           {(product.incomplete || !data.balanced) && <span className="flag warn">غير مكتمل: في مستوى مجموعه مش 100%</span>}
-          {anyEstimate && <span className="flag est">فيه نسب تقديرية</span>}
         </div>
         {product.description && <p className="desc">{product.description}</p>}
       </header>
@@ -216,17 +248,20 @@ export default function Product() {
           </div>
         </div>
         <div className="legend-cols"><span>من الأب</span><span>من الكلي</span></div>
+        <ReasonLegend nodes={children} />
         <Expand.Provider value={expand}>
+          <ProductSources.Provider value={product.sources || []}>
           <ul className="tree">
             {children.map((s, i) => (
               <Node key={s.id || s.name} node={s} depth={0} unit={unit} color={STAGE_COLORS[i % STAGE_COLORS.length]} />
             ))}
           </ul>
+          </ProductSources.Provider>
         </Expand.Provider>
         <p className="footnote">
           كل النسب من السعر النهائي اللي الزبون بيدفعه، من غير أسعار بالجنيه. «من الأب» = نصيب البند من البند اللي فوقه
-          مباشرةً، و«من الكلي» = نصيبه من سعر الـ{unit} كله. البنود المعلّم عليها «تقديري» نسبها تقديرية؛ مرّر على البند
-          أو دوس «المصدر» عشان تشوف مصدره.
+          مباشرةً، و«من الكلي» = نصيبه من سعر الـ{unit} كله. مرّر على البند أو دوس «المصدر» عشان تشوف مصدره
+          ولو نسبته تقديرية.
         </p>
       </section>
     </div>

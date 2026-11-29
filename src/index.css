@@ -103,9 +103,27 @@ a { color: inherit; }
 .spec { color: var(--ink-2); }
 .item .line { font-size: 15px; }
 .tag { font-size: 11px; padding: 1px 7px; border-radius: 10px; border: 1px solid currentColor; background: none; text-decoration: none; font-family: var(--body); line-height: 1.6; }
-.tag.est { color: var(--est); }
 .tag.src { color: var(--ink-2); cursor: pointer; }
 .tag.link { color: var(--labor); }
+/* End-of-branch reasons */
+.reason { --r: var(--ink-2); display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; line-height: 1.5; padding: 1px 8px 1px 7px; border-radius: 10px; color: var(--r); border: 1px solid var(--r); background: color-mix(in srgb, var(--r) 10%, transparent); white-space: nowrap; }
+.r-icon { flex: none; }
+.r-labor { --r: var(--labor); }
+.r-energy { --r: var(--energy); }
+.r-rent { --r: var(--s4); }
+.r-raw { --r: var(--s8); }
+.r-packaging { --r: var(--s7); }
+.r-service { --r: var(--s5); }
+.r-profit { --r: var(--product); }
+.r-linked { --r: var(--s2); }
+.r-pending { --r: var(--ink-2); border-style: dashed; background: transparent; font-style: italic; }
+.reason-link { text-decoration: none; }
+.reason-link .reason { text-decoration: underline; text-underline-offset: 3px; }
+.reason-legend { margin: 4px 0 14px; padding: 10px 12px; background: var(--paper); border-radius: 4px; font-size: 13px; }
+.reason-legend p { margin: 0 0 6px; }
+.reason-legend ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.est-note { color: var(--ink-2); font-size: 12px; }
+.item.depth-2 .leaf-dot, .item .leaf-dot { background: var(--c); }
 .gap { font-size: 12px; font-weight: 600; color: var(--warn); }
 .src-detail { margin: 4px 0 6px; padding: 6px 10px; background: var(--paper); border-radius: 4px; font-size: 13px; overflow-wrap: anywhere; }
 .node-local { display: flex; align-items: center; gap: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
