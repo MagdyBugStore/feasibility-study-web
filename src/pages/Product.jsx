@@ -233,7 +233,6 @@ const prettyUrl = (u) => {
 function SourcesSection({ productId }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
-  const [showJson, setShowJson] = useState(false)
   useEffect(() => {
     setData(null)
     api(`/products/${productId}/export`).then(setData).catch((e) => setError(e.message))
@@ -261,7 +260,6 @@ function SourcesSection({ productId }) {
     }
   }
   const withUrl = sources.filter((s) => s.url)
-  const json = data ? JSON.stringify(data, null, 2) : ''
 
   return (
     <section className="sources" aria-labelledby="sources-h">
@@ -291,14 +289,6 @@ function SourcesSection({ productId }) {
               </li>
             ))}
           </ol>
-          <div className="json-tools">
-            <h3>البيانات (JSON)</h3>
-            <p className="muted small">نفس الشكل اللي بيقبله API الاستيراد، فيه المنتج ده وكل المنتجات المربوطة بيه.</p>
-            <div className="tools">
-              <button className="btn" onClick={() => setShowJson(!showJson)} aria-expanded={showJson}>{showJson ? 'إخفاء JSON' : 'عرض JSON'}</button>
-            </div>
-            {showJson && <pre className="json" dir="ltr">{json}</pre>}
-          </div>
         </>
       )}
     </section>
