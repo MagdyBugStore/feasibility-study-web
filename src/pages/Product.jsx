@@ -434,6 +434,7 @@ export default function Product() {
         {product.breakdownDate && <p className="updated muted">تحديث {monthLabel(product.breakdownDate)}</p>}
         <div className="flags">
           {product.status !== 'published' && <span className="flag warn">مسودة</span>}
+          {product.reviewStatus === 'pending' && <span className="flag review">مضاف من زائر، لسه ما اتراجعش</span>}
           {(product.incomplete || !data.balanced) && <span className="flag warn">غير مكتمل: في مستوى مجموعه مش 100%</span>}
         </div>
       </header>
