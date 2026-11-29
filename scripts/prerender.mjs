@@ -32,11 +32,12 @@ async function api(p) {
 }
 
 // ---------- shell ----------
-function page(shell, { title, description, canonical, image, imageAlt, jsonld, body, boot, ogType = 'website' }) {
+function page(shell, { title, description, canonical, image, imageAlt, jsonld, body, boot, ogType = 'website', keywords }) {
   const head = [
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(description)}" />`,
     `<link rel="canonical" href="${esc(canonical)}" />`,
+    keywords?.length ? `<meta name="keywords" content="${esc(keywords.join('، '))}" />` : '',
     `<meta name="robots" content="index, follow, max-image-preview:large" />`,
     `<meta property="og:site_name" content="${esc(SITE_NAME)}" />`,
     `<meta property="og:locale" content="ar_EG" />`,
@@ -153,6 +154,7 @@ ${topItems}
 <table><caption>نصيب كل مرحلة من سعر ${esc(withAl(unit))}</caption><thead><tr><th scope="col">المرحلة</th><th scope="col">النسبة من السعر</th></tr></thead><tbody>${stageRows}</tbody></table>
 </section>
 <section><h2>البنود بالتفصيل</h2>${treeHtml(stages, unit)}</section>
+${p.keywords?.length ? `<section><h2>عمليات بحث مرتبطة</h2><p>${p.keywords.map(esc).join('، ')}</p></section>` : ''}
 <section><h2>أسئلة شائعة</h2>${faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}</section>
 <section><h2>المصادر</h2><ol>${sources
     .map((s) => `<li>${esc([s.title, s.note, s.date].filter(Boolean).join(' · '))}${s.url ? ` — <a href="${esc(s.url)}" rel="noopener">${esc(s.url)}</a>` : ''}</li>`)
@@ -189,7 +191,7 @@ ${b.suggestions?.length ? `<section><h2>اقتراحات تشوفها</h2><ul>${
         dateModified: modified,
         temporalCoverage: p.breakdownDate || undefined,
         spatialCoverage: { '@type': 'Place', name: 'مصر' },
-        keywords: [p.name, 'توزيع السعر', 'هيكل التكلفة', 'سلسلة القيمة', catName].filter(Boolean),
+        keywords: [...new Set([p.name, ...(p.keywords || []), 'توزيع السعر', 'هيكل التكلفة', 'سلسلة القيمة', catName].filter(Boolean))],
         image: image || undefined,
         variableMeasured: [
           ...END_ORDER.filter((k) => t[k] > 0).map((k) => ({ '@type': 'PropertyValue', name: END_LABELS[k], value: t[k], unitText: 'PERCENT' })),
@@ -218,6 +220,7 @@ ${b.suggestions?.length ? `<section><h2>اقتراحات تشوفها</h2><ul>${
     jsonld,
     body,
     ogType: 'article',
+    keywords: p.keywords,
     // The page only shows the top places in a tooltip: keep 3 per item so the embedded data stays light.
     boot: { page: 'product', id: p.id, slug: p.slug, breakdown: b, ends: ends && { ...ends, types: Object.fromEntries(Object.entries(ends.types).map(([k, t]) => [k, { ...t, items: t.items.map((it) => ({ ...it, places: it.places.slice(0, 3) })) }])) } },
   })
