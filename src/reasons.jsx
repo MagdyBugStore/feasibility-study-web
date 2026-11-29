@@ -13,7 +13,7 @@ export const REASONS = {
   labor: { label: 'أجر عمالة', hint: 'شغل بشري مباشر', end: true },
   energy: { label: 'طاقة', hint: 'كهرباء، سولار، غاز، وقود', end: true },
   profit: { label: 'هامش ربح', hint: 'ربح الطرف ده في مرحلته', end: true },
-  rent: { label: 'إيجار', hint: 'إيجار أرض أو مبنى أو معدات أو عربية', end: true },
+  rent: { label: 'إيجار', hint: 'استخدام أي معدة أو مكان، مستأجر أو مملوك (إهلاك)، وما بيتفصّلش أكتر', end: true },
   scattered: { label: 'مشتّت', hint: 'أقل من 1% من البند اللي فوقه', end: true },
   linked: { label: 'له تفصيل منفصل', hint: 'كمّل في شجرة المنتج ده', end: false },
   pending: { label: 'لسه محتاج تفصيل', hint: 'مش نهاية؛ البند ده لسه هيتقسم', end: false },

@@ -5,16 +5,17 @@ import { REASONS, REASON_ORDER, ReasonBadge } from '../reasons.jsx'
 
 // { open: bool, n: counter } — bumping n tells every node to open/close.
 const Expand = createContext({ open: false, n: 0 })
+// Global «إظهار التفاصيل» toggle (remembered in localStorage).
+const Details = createContext(false)
+const DETAILS_KEY = 'fs-show-details'
+const readDetails = () => { try { return localStorage.getItem(DETAILS_KEY) === '1' } catch { return false } }
+const writeDetails = (v) => { try { localStorage.setItem(DETAILS_KEY, v ? '1' : '0') } catch { /* ignore */ } }
+
 // End type picked on the top bar (or null): other leaves are dimmed.
 const Focus = createContext(null)
 const hasReason = (n, r) => (n.children?.length ? n.children.some((c) => hasReason(c, r)) : n.endReason === r)
 // Product-level sources, shown for nodes that have none of their own.
 const ProductSources = createContext([])
-
-function sourceText(n, fallback) {
-  const s = n.source || fallback || {}
-  return [s.title, s.date, s.note, s.url, n.estimate ? 'تقديري' : ''].filter(Boolean).join(' · ')
-}
 
 // Second, muted line under every node: «0.45 كجم لكل لتر · 14.85% من سعر اللتر · 45% من الأعلاف»
 function detailLine(n, unit, parentName) {
@@ -34,59 +35,74 @@ function Node({ node, depth, unit, parentName, color }) {
   const expand = useContext(Expand)
   const productSources = useContext(ProductSources)
   const focus = useContext(Focus)
+  const allDetails = useContext(Details)
   const [open, setOpen] = useState(depth < 1)
-  const [showSrc, setShowSrc] = useState(false)
+  const [mine, setMine] = useState(false)
   useEffect(() => { if (expand.n) setOpen(expand.open) }, [expand])
   const kids = node.children || []
   const isItem = !kids.length
   const source = node.source || (isItem ? productSources[0] : null)
-  const tip = sourceText(node, isItem ? productSources[0] : null)
-  const canPop = Boolean(node.source) || (isItem && (source || node.estimate))
   const linked = node.linkedProduct
+  const showDetails = allDetails || mine
+  const toggleOpen = () => kids.length && setOpen(!open)
 
   return (
     <li className={`node ${isItem ? 'item' : 'group'} depth-${Math.min(depth, 2)} ${focus && !hasReason(node, focus) ? 'dim' : ''}`} style={{ '--c': color }}>
       <div className="node-row">
         {kids.length ? (
-          <button className="toggle" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? 'اقفل' : 'افتح'}>
+          <button className="toggle" onClick={toggleOpen} aria-expanded={open} aria-label={open ? 'اقفل' : 'افتح'}>
             {open ? '−' : '+'}
           </button>
         ) : (
           <span className="leaf-dot" aria-hidden />
         )}
-        <span className="node-name" title={tip || undefined}>
+        <span className="node-name">
           <span className="name-line">
-            <b className="n-title">{node.name}{node.spec && <span className="spec"> {node.spec}</span>}</b>
+            <b
+              className={`n-title ${kids.length ? 'clickable' : ''}`}
+              onClick={toggleOpen}
+              role={kids.length ? 'button' : undefined}
+              tabIndex={kids.length ? 0 : undefined}
+              onKeyDown={(e) => { if (kids.length && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleOpen() } }}
+            >
+              {node.name}{node.spec && <span className="spec"> {node.spec}</span>}
+            </b>
             {isItem && (node.endReason === 'linked' && linked ? (
               <Link to={`/products/${linked.id}`} className="reason-link"><ReasonBadge reason="linked" title={`افتح توزيع ${linked.name}`} /></Link>
             ) : (
               <ReasonBadge reason={node.endReason} />
             ))}
-            {linked && node.endReason !== 'linked' && (
-              <Link className="tag link" to={`/products/${linked.id}`}>توزيع {linked.name} ←</Link>
-            )}
-            {canPop && (
-              <button className="tag src" onClick={() => setShowSrc(!showSrc)} aria-expanded={showSrc}>المصدر</button>
-            )}
             {!isItem && <GapNote node={node} />}
+            <button
+              className={`info ${mine ? 'on' : ''} no-print`}
+              onClick={() => setMine(!mine)}
+              aria-expanded={showDetails}
+              aria-label={mine ? 'إخفاء تفاصيل البند' : 'إظهار تفاصيل البند'}
+              title={mine ? 'إخفاء التفاصيل' : 'التفاصيل'}
+            >ⓘ</button>
           </span>
-          {/* Stages: share of parent = share of the whole, and the bar shows it already. */}
-          {depth > 0 && <span className="detail-line">{detailLine(node, unit, parentName)}</span>}
+          {showDetails && (
+            <span className="details">
+              {depth > 0 && <span className="detail-line">{detailLine(node, unit, parentName)}</span>}
+              {linked && node.endReason !== 'linked' && (
+                <Link className="detail-line" to={`/products/${linked.id}`}>توزيع {linked.name} ←</Link>
+              )}
+              {(source || node.estimate) && (
+                <span className="detail-line src-line">
+                  المصدر: {source?.title && <b>{source.title}</b>} {source?.date} {source?.note}{' '}
+                  {source?.url && <a href={source.url} target="_blank" rel="noreferrer noopener">{source.url}</a>}
+                  {!source && 'مفيش مصدر منشور'}
+                  {node.estimate && <span className="est-note"> · تقديري</span>}
+                </span>
+              )}
+            </span>
+          )}
         </span>
-        <span className="node-local" title="النسبة من الأب المباشر">
-          <span className="bar"><i style={{ width: `${Math.min(node.percentOfParent, 100)}%` }} /></span>
-          {pct(node.percentOfParent)}
+        <span className="node-main" title={`النسبة من سعر الـ${unit}`}>
+          <span className="bar"><i style={{ width: `${Math.min(node.percentOfTotal, 100)}%` }} /></span>
+          <b>{pct(node.percentOfTotal)}</b>
         </span>
-        <span className="node-cum" title={`النسبة من سعر الـ${unit}`}>{pct(node.percentOfTotal)}</span>
       </div>
-      {showSrc && canPop && (
-        <p className="src-detail">
-          {source?.title && <b>{source.title}</b>} {source?.date} {source?.note}{' '}
-          {source?.url && <a href={source.url} target="_blank" rel="noreferrer noopener">{source.url}</a>}
-          {!source && 'مفيش مصدر منشور للبند ده.'}
-          {node.estimate && <span className="est-note"> · تقديري</span>}
-        </p>
-      )}
       {kids.length > 0 && open && (
         <ul>
           {kids.map((c) => (
@@ -105,7 +121,7 @@ function ReasonLegend({ nodes }) {
   return (
     <div className="reason-legend">
       <p className="muted">
-        الفرع بينتهي بس عند واحد من 5: أجر عمالة، طاقة، هامش ربح، إيجار، أو بند مشتّت (أقل من 1% من اللي فوقه).
+        الفرع بينتهي بس عند واحد من 5: أجر عمالة، طاقة، هامش ربح، إيجار (استخدام أي معدة أو مكان)، أو بند مشتّت (أقل من 1% من اللي فوقه).
         أي بند تاني لسه مش نهاية:
       </p>
       <ul>
@@ -192,6 +208,8 @@ export default function Product() {
   const [error, setError] = useState('')
   const [expand, setExpand] = useState({ open: false, n: 0 })
   const [focus, setFocusRaw] = useState(null)
+  const [details, setDetailsRaw] = useState(readDetails)
+  const setDetails = (v) => { setDetailsRaw(v); writeDetails(v) }
   const setFocus = (r) => {
     setFocusRaw(r)
     if (r) setExpand((e) => ({ open: true, n: e.n + 1 }))
@@ -212,6 +230,7 @@ export default function Product() {
 
   const printPdf = () => {
     setExpand((e) => ({ open: true, n: e.n + 1 }))
+    setDetailsRaw(true)
     setTimeout(() => window.print(), 150)
   }
 
@@ -239,6 +258,9 @@ export default function Product() {
         <div className="panel-head">
           <h2>البنود بالتفصيل</h2>
           <div className="tools no-print">
+            <button className="btn" onClick={() => setDetails(!details)} aria-pressed={details}>
+              {details ? 'إخفاء التفاصيل' : 'إظهار التفاصيل'}
+            </button>
             <button className="btn" onClick={() => setExpand((e) => ({ open: !e.open || !e.n, n: e.n + 1 }))}>
               {expand.open && expand.n ? 'اقفل الكل' : 'افتح الشجرة كلها'}
             </button>
@@ -246,8 +268,9 @@ export default function Product() {
             <button className="btn" onClick={printPdf}>PDF</button>
           </div>
         </div>
-        <div className="legend-cols"><span>من الأب</span><span>من الكلي</span></div>
+        <div className="legend-cols"><span>من سعر الـ{unit}</span></div>
         <ReasonLegend nodes={children} />
+        <Details.Provider value={details}>
         <Focus.Provider value={focus}>
         <Expand.Provider value={expand}>
           <ProductSources.Provider value={product.sources || []}>
@@ -259,9 +282,10 @@ export default function Product() {
           </ProductSources.Provider>
         </Expand.Provider>
         </Focus.Provider>
+        </Details.Provider>
         <p className="footnote">
           كل النسب من السعر النهائي اللي الزبون بيدفعه، من غير أسعار بالجنيه. «من الأب» = نصيب البند من البند اللي فوقه
-          مباشرةً، و«من الكلي» = نصيبه من سعر الـ{unit} كله. مرّر على البند أو دوس «المصدر» عشان تشوف مصدره.
+          مباشرةً، و«من الكلي» = نصيبه من سعر الـ{unit} كله. دوس ⓘ جنب أي بند، أو «إظهار التفاصيل»، عشان تشوف نسبته من الأب وكميته ومصدره.
         </p>
       </section>
     </div>
