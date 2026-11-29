@@ -217,7 +217,8 @@ ${b.suggestions?.length ? `<section><h2>اقتراحات تشوفها</h2><ul>${
     jsonld,
     body,
     ogType: 'article',
-    boot: { page: 'product', id: p.id, breakdown: b, ends },
+    // The page only shows the top places in a tooltip: keep 3 per item so the embedded data stays light.
+    boot: { page: 'product', id: p.id, breakdown: b, ends: ends && { ...ends, types: Object.fromEntries(Object.entries(ends.types).map(([k, t]) => [k, { ...t, items: t.items.map((it) => ({ ...it, places: it.places.slice(0, 3) })) }])) } },
   })
 }
 

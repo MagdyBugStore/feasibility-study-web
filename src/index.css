@@ -33,6 +33,8 @@
 }
 
 * { box-sizing: border-box; }
+/* The static copy (for crawlers and no-JS readers) is replaced by the app; hide it once JS runs. */
+.js #root > .prerendered { display: none; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.7 var(--body); }
 a { color: inherit; }
 :focus-visible { outline: 2px solid var(--labor); outline-offset: 2px; }
@@ -114,7 +116,7 @@ a { color: inherit; }
 .tag { font-size: 11px; padding: 1px 7px; border-radius: 10px; border: 1px solid currentColor; background: none; text-decoration: none; font-family: var(--body); line-height: 1.6; }
 .tag.link { color: var(--labor); }
 /* End-of-branch reasons */
-.reason { --r: var(--ink-2); display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; line-height: 1.5; padding: 1px 8px 1px 7px; border-radius: 10px; color: color-mix(in srgb, var(--r) 62%, var(--ink)); border: 1px solid var(--r); background: color-mix(in srgb, var(--r) 10%, transparent); white-space: nowrap; }
+.reason { --r: var(--ink-2); display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; line-height: 1.5; padding: 1px 8px 1px 7px; border-radius: 10px; color: color-mix(in srgb, var(--r) 45%, var(--ink)); border: 1px solid var(--r); background: color-mix(in srgb, var(--r) 10%, transparent); white-space: nowrap; }
 .r-icon { flex: none; }
 .r-labor { --r: var(--labor); }
 .r-energy { --r: var(--energy); }
