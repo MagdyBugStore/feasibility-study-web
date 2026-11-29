@@ -66,7 +66,8 @@ function Node({ node, depth, unit, parentName, color }) {
             )}
             {!isItem && <GapNote node={node} />}
           </span>
-          <span className="detail-line">{detailLine(node, unit, parentName)}</span>
+          {/* Stages: share of parent = share of the whole, and the bar shows it already. */}
+          {depth > 0 && <span className="detail-line">{detailLine(node, unit, parentName)}</span>}
         </span>
         <span className="node-local" title="النسبة من الأب المباشر">
           <span className="bar"><i style={{ width: `${Math.min(node.percentOfParent, 100)}%` }} /></span>
@@ -259,8 +260,7 @@ export default function Product() {
         </Expand.Provider>
         <p className="footnote">
           كل النسب من السعر النهائي اللي الزبون بيدفعه، من غير أسعار بالجنيه. «من الأب» = نصيب البند من البند اللي فوقه
-          مباشرةً، و«من الكلي» = نصيبه من سعر الـ{unit} كله. مرّر على البند أو دوس «المصدر» عشان تشوف مصدره
-          ولو نسبته تقديرية.
+          مباشرةً، و«من الكلي» = نصيبه من سعر الـ{unit} كله. مرّر على البند أو دوس «المصدر» عشان تشوف مصدره.
         </p>
       </section>
     </div>
