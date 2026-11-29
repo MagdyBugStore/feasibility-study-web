@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api, pct, num, STAGE_COLORS, imageUrl, bootData, productPath, sizedImage } from '../api'
-import { summaryText } from '../seo.js'
+import { summaryText, withAl, SITE_NAME } from '../seo.js'
 import { REASONS, REASON_ORDER, ReasonBadge } from '../reasons.jsx'
 
 // { open: bool, n: counter } — bumping n tells every node to open/close.
@@ -372,7 +372,7 @@ export default function Product() {
 
   const { product, children } = data
   const unit = product.unit
-  document.title = `${product.name}: توزيع سعر الـ${unit}`
+  document.title = `${product.name}: توزيع سعر ${withAl(unit)} بالنسب | ${SITE_NAME}`
 
 
   return (

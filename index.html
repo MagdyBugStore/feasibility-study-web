@@ -2,7 +2,11 @@
 <html lang="ar" dir="rtl">
   <head>
     <meta charset="UTF-8" />
-    <script>document.documentElement.classList.add('js')</script>
+    <script>
+      // /products/<id> (old links) -> /products/<id>.html, the canonical static page. Googlebot follows JS redirects.
+      (function (l) { var m = /^\/products\/([0-9a-f]{24})\/?$/.exec(l.pathname); if (m) l.replace('/products/' + m[1] + '.html' + l.search + l.hash) })(location)
+      document.documentElement.classList.add('js')
+    </script>
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
