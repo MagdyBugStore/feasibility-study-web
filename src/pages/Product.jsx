@@ -152,107 +152,79 @@ const monthLabel = (d) => {
   return m ? `${MONTHS[Number(m[2]) - 1]} ${m[1]}` : d
 }
 
-// Top bar: the whole price split by how each branch ends. Click a segment to highlight those leaves.
-function EndBar({ totals, completeness, focus, setFocus }) {
-  const segs = BAR_ORDER.map((r) => ({ r, v: totals?.[r] || 0 })).filter((x) => x.v > 0)
-  const toggle = (r) => setFocus(focus === r ? null : r)
+// Top bar: one segment per end item (through linked products), coloured by its end type.
+function EndStrip({ ends, unit, focus, setFocus }) {
+  const [hover, setHover] = useState(null)
+  const segs = BAR_ORDER.flatMap((r) => (ends.types[r]?.items || []).map((it) => ({ ...it, r })))
   return (
-    <section className="endbar" aria-label="توزيع السعر حسب نهاية الفرع">
-      <div className="endbar-head">
-        <b>{pct(completeness)} مكتمل التفصيل</b>
-        <span className="muted">وصل لنهاية: عمالة (شامل الربح) أو طاقة أو إهلاك أو مشتّت</span>
-      </div>
-      <div className="endbar-bar">
-        {segs.map(({ r, v }) => (
-          <button
-            key={r}
-            className={`eseg r-${r} ${focus && focus !== r ? 'dim' : ''}`}
-            style={{ flexGrow: v }}
-            onClick={() => toggle(r)}
-            aria-pressed={focus === r}
-            title={`${REASONS[r].label}: ${pct(v)}`}
-          >
-            {v >= 6 && <span>{pct(v)}</span>}
-          </button>
+    <section className="strip" aria-label="توزيع السعر على نهايات الفروع">
+      <div className="strip-bar">
+        {segs.map((s) => (
+          <span
+            key={`${s.r}|${s.name}|${s.spec || ''}`}
+            className={`sseg r-${s.r} ${(hover && hover !== s) || (focus && focus !== s.r) ? 'dim' : ''}`}
+            style={{ flexGrow: s.share }}
+            onMouseEnter={() => setHover(s)}
+            onMouseLeave={() => setHover(null)}
+            onClick={() => setFocus(focus === s.r ? null : s.r)}
+            title={`${s.name}${s.spec ? ` ${s.spec}` : ''}: ${pct(s.share)}`}
+          />
         ))}
       </div>
-      <ul className="endbar-legend">
-        {segs.map(({ r, v }) => (
-          <li key={r}>
-            <button className={focus === r ? 'on' : ''} onClick={() => toggle(r)} aria-pressed={focus === r}>
-              <ReasonBadge reason={r} /> <b>{pct(v)}</b>
-            </button>
-          </li>
+      <div className="strip-caption">
+        {hover ? (
+          <span><b>{hover.name}</b>{hover.spec && <span className="spec"> {hover.spec}</span>} {pct(hover.share)} من سعر الـ{unit} · {REASONS[hover.r].label}</span>
+        ) : (
+          <span className="muted">مرّر على أي جزء من الشريط عشان تشوف البند ونسبته</span>
+        )}
+      </div>
+      <dl className="strip-totals">
+        {BAR_ORDER.filter((r) => ends.types[r]?.total > 0).map((r) => (
+          <div key={r} className={`stotal r-${r} ${focus === r ? 'on' : ''}`}>
+            <dt><button onClick={() => setFocus(focus === r ? null : r)}>{REASONS[r].label}</button></dt>
+            <dd>{pct(ends.types[r].total)}</dd>
+          </div>
         ))}
-        {focus && <li><button className="link-btn" onClick={() => setFocus(null)}>اعرض الكل</button></li>}
-      </ul>
+      </dl>
     </section>
   )
 }
 
-// Section under the bar: every item of the chosen end type, through linked products, merged by name.
-function EndItems({ productId, reason, unit, onClose }) {
-  const [data, setData] = useState(null)
-  const [error, setError] = useState('')
-  const [all, setAll] = useState(false)
-  const [openKey, setOpenKey] = useState(null)
-  useEffect(() => {
-    setData(null)
-    setError('')
-    setAll(false)
-    api(`/products/${productId}/ends/${reason}`).then(setData).catch((e) => setError(e.message))
-  }, [productId, reason])
-  const r = REASONS[reason]
-  const LIMIT = 15
-  const items = data ? (all ? data.items : data.items.slice(0, LIMIT)) : []
+// Side panel: each end type with every item it reaches, merged by name, biggest first.
+function EndsAside({ ends, focus, setFocus }) {
+  const [all, setAll] = useState({})
+  const LIMIT = 12
   return (
-    <section className={`end-items r-${reason}`} aria-live="polite">
-      <div className="end-items-head">
-        <h2><ReasonBadge reason={reason} /> {data ? `${pct(data.total)} من سعر الـ${unit}` : ''}</h2>
-        <button className="link-btn" onClick={onClose}>إخفاء</button>
-      </div>
-      <p className="muted small">
-        كل بنود «{r.label}» اللي سعر الـ{unit} بيوصلها، حتى جوه المنتجات المربوطة، ومجمّعة بالاسم.
-        {data && ` ${data.count} بند.`}
-      </p>
-      {error && <p className="error">{error}</p>}
-      {!data && !error && <p className="muted">بنجمّع البنود…</p>}
-      {data && (
-        <ol className="ei-list">
-          {items.map((it) => {
-            const key = `${it.name}|${it.spec || ''}`
-            const open = openKey === key
-            return (
-              <li key={key}>
-                <div className="ei-row">
-                  <span className="ei-name"><b>{it.name}</b>{it.spec && <span className="spec"> {it.spec}</span>}</span>
-                  <span className="bar"><i style={{ width: `${Math.min((it.share / data.items[0].share) * 100, 100)}%` }} /></span>
-                  <b className="ei-num">{pct(it.share)}</b>
-                </div>
-                <button className="ei-places" onClick={() => setOpenKey(open ? null : key)} aria-expanded={open}>
-                  {it.places.length === 1 ? 'مكان واحد' : `${it.places.length} أماكن`} {open ? '▴' : '▾'}
-                </button>
-                {open && (
-                  <ul className="ei-paths">
-                    {it.places.map((pl, i) => (
-                      <li key={i}><span>{pl.path.join(' › ') || 'مباشرة'}</span><span className="ei-num">{pct(pl.share)}</span></li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            )
-          })}
-        </ol>
-      )}
-      {data && data.items.length > LIMIT && (
-        <button className="btn small-btn" onClick={() => setAll(!all)}>{all ? 'أقل' : `عرض الكل (${data.items.length})`}</button>
-      )}
-    </section>
+    <aside className="ends-aside">
+      {BAR_ORDER.filter((r) => ends.types[r]?.items.length).map((r) => {
+        const t = ends.types[r]
+        const items = all[r] ? t.items : t.items.slice(0, LIMIT)
+        return (
+          <section key={r} className={`side-end r-${r} ${focus && focus !== r ? 'dim' : ''}`}>
+            <h3>
+              <button onClick={() => setFocus(focus === r ? null : r)} aria-pressed={focus === r}>{REASONS[r].label}</button>
+              <span>{pct(t.total)}</span>
+            </h3>
+            <ol>
+              {items.map((it) => (
+                <li key={`${it.name}|${it.spec || ''}`} title={it.places.map((pl) => `${pl.path.join(' › ') || 'مباشرة'}: ${pct(pl.share)}`).join('\n')}>
+                  <span>{it.name}{it.spec && <span className="spec"> {it.spec}</span>}</span>
+                  <span className="num">{pct(it.share)}</span>
+                </li>
+              ))}
+            </ol>
+            {t.items.length > LIMIT && (
+              <button className="link-btn" onClick={() => setAll({ ...all, [r]: !all[r] })}>
+                {all[r] ? 'أقل' : `عرض الكل (${t.items.length})`}
+              </button>
+            )}
+          </section>
+        )
+      })}
+    </aside>
   )
 }
 
-// Bottom of the page: every source behind the numbers (this product and every product it links to),
-// and the data itself as JSON in the import API's shape.
 // Readable link text: decoded (Arabic paths show as Arabic), without the scheme.
 const prettyUrl = (u) => {
   try { return decodeURI(u).replace(/^https?:\/\//, '') } catch { return u }
@@ -370,21 +342,6 @@ function flatten(nodes, path = [], out = []) {
   return out
 }
 
-function exportExcel(data) {
-  const { product } = data
-  const head = ['المستوى', 'المسار', 'البند', 'المواصفة', 'الكمية لكل وحدة', 'وحدة الكمية', 'النسبة من الأب %', `النسبة من سعر الـ${product.unit} %`, 'نهاية الفرع', 'تقديري', 'المصدر']
-  const rows = flatten(data.children).map((n) => [
-    ['مرحلة', 'مجموعة'][n.depth] || 'بند',
-    n.path, n.name, n.spec || '', n.quantity ?? '', n.quantityUnit || '',
-    n.percentOfParent, n.percentOfTotal, n.endReason ? REASONS[n.endReason]?.label || '' : '', n.estimate ? 'نعم' : '', (n.source ? [n.source.title, n.source.date, n.source.note, n.source.url].filter(Boolean).join(' · ') : ''),
-  ])
-  const esc = (v) => `"${String(v).replace(/"/g, '""')}"`
-  const csv = [[`${product.name} (لكل ${product.unit})`], head, ...rows].map((r) => r.map(esc).join(',')).join('\r\n')
-  const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }))
-  const a = Object.assign(document.createElement('a'), { href: url, download: `${product.name} - توزيع السعر.csv` })
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
 
 export default function Product() {
   const { id } = useParams()
@@ -401,10 +358,13 @@ export default function Product() {
     if (r) setExpand((e) => ({ open: true, n: e.n + 1 }))
   }
 
+  const [ends, setEnds] = useState(null)
   useEffect(() => {
     setData(null)
+    setEnds(null)
     setError('')
     api(`/products/${id}/breakdown`).then(setData).catch((e) => setError(e.message))
+    api(`/products/${id}/ends`).then(setEnds).catch(() => setEnds(null))
   }, [id])
 
   if (error) return <div className="page"><p className="error">{error}</p><Link to="/">ارجع للمنتجات</Link></div>
@@ -414,11 +374,6 @@ export default function Product() {
   const unit = product.unit
   document.title = `${product.name}: توزيع سعر الـ${unit}`
 
-  const printPdf = () => {
-    setExpand((e) => ({ open: true, n: e.n + 1 }))
-    setDetailsRaw(true)
-    setTimeout(() => window.print(), 150)
-  }
 
   return (
     <div className="page">
@@ -439,9 +394,9 @@ export default function Product() {
         </div>
       </header>
 
-      <EndBar totals={data.endTotals} completeness={data.completeness} focus={focus} setFocus={setFocus} />
-      {focus && <EndItems productId={id} reason={focus} unit={unit} onClose={() => setFocus(null)} />}
+      {ends && <EndStrip ends={ends} unit={unit} focus={focus} setFocus={setFocus} />}
 
+      <div className="layout">
       <section className="tree-panel">
         <div className="panel-head">
           <h2>البنود بالتفصيل</h2>
@@ -452,8 +407,6 @@ export default function Product() {
             <button className="btn" onClick={() => setExpand((e) => ({ open: !e.open || !e.n, n: e.n + 1 }))}>
               {expand.open && expand.n ? 'اقفل الكل' : 'افتح الشجرة كلها'}
             </button>
-            <button className="btn" onClick={() => exportExcel(data)}>Excel</button>
-            <button className="btn" onClick={printPdf}>PDF</button>
           </div>
         </div>
         <div className="legend-cols"><span>من المرحلة</span><span>من سعر الـ{unit}</span></div>
@@ -471,10 +424,9 @@ export default function Product() {
         </Expand.Provider>
         </Focus.Provider>
         </Details.Provider>
-        <p className="footnote">
-          كل النسب من السعر النهائي اللي الزبون بيدفعه، من غير أسعار بالجنيه. «من المرحلة» = نصيب البند من مرحلته، و«من سعر الـ{unit}» = نصيبه من سعر الـ{unit} كله. دوس ⓘ جنب أي بند، أو «إظهار التفاصيل»، عشان تشوف نسبته من الأب وكميته ومصدره.
-        </p>
       </section>
+      {ends && <EndsAside ends={ends} focus={focus} setFocus={setFocus} />}
+      </div>
 
       <SourcesSection productId={id} />
       <Suggestions list={data.suggestions} />
