@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api } from '../api'
+import { api, imageUrl } from '../api'
 
 export default function Home() {
   const [cats, setCats] = useState([])
@@ -38,6 +38,7 @@ export default function Home() {
                 {list.map((p) => (
                   <li key={p._id}>
                     <Link to={`/products/${p._id}`}>
+                      {p.image ? <img className="index-thumb" src={imageUrl(p.image)} alt="" loading="lazy" /> : <span className="index-thumb empty" aria-hidden />}
                       <span className="index-name">{p.name}</span>
                       <span className="index-meta">
                         لكل {p.unit}

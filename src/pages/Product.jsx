@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { api, pct, num, STAGE_COLORS } from '../api'
+import { api, pct, num, STAGE_COLORS, imageUrl } from '../api'
 import { REASONS, REASON_ORDER, ReasonBadge } from '../reasons.jsx'
 
 // { open: bool, n: counter } — bumping n tells every node to open/close.
@@ -383,7 +383,9 @@ export default function Product() {
         <span>{product.category?.name}</span>
       </nav>
 
-      <header className="product-head">
+      <header className={`product-head ${product.image ? 'with-image' : ''}`}>
+        {product.image && <img className="product-image" src={imageUrl(product.image)} alt={product.name} />}
+        <div className="head-text">
         <h1>{product.name}<span className="h1-sub">توزيع سعر الـ{unit}</span></h1>
         {product.description && <p className="desc">{product.description}</p>}
         {product.breakdownDate && <p className="updated muted">تحديث {monthLabel(product.breakdownDate)}</p>}
@@ -391,6 +393,7 @@ export default function Product() {
           {product.status !== 'published' && <span className="flag warn">مسودة</span>}
           {product.reviewStatus === 'pending' && <span className="flag review">مضاف من زائر، لسه ما اتراجعش</span>}
           {(product.incomplete || !data.balanced) && <span className="flag warn">غير مكتمل: في مستوى مجموعه مش 100%</span>}
+        </div>
         </div>
       </header>
 

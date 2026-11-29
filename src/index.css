@@ -49,10 +49,10 @@ a { color: inherit; }
 .index-group h2 { font: 700 26px/1.2 var(--display); margin: 0; padding-bottom: 6px; border-bottom: 3px solid var(--ink); }
 .index-group > p { margin: 6px 0 0; font-size: 14px; }
 .index-group ul { list-style: none; margin: 12px 0 0; padding: 0; }
-.index-group a { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
+.index-group a { display: flex; justify-content: flex-start; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
 .index-group a:hover .index-name { color: var(--product); }
 .index-name { font-weight: 600; font-size: 18px; }
-.index-meta { font-size: 13px; color: var(--ink-2); }
+.index-meta { margin-inline-start: auto; font-size: 13px; color: var(--ink-2); }
 
 /* Product */
 .crumbs { display: flex; gap: 8px; font-size: 14px; color: var(--ink-2); }
@@ -67,6 +67,11 @@ a { color: inherit; }
 .flag.review { color: var(--ink-2); border-style: dashed; }
 .flag.est { color: var(--est); }
 
+.product-head.with-image { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 340px); gap: 28px; align-items: center; }
+.product-image { grid-column: 2; grid-row: 1; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: var(--sheet); }
+.product-head.with-image .head-text { grid-column: 1; grid-row: 1; min-width: 0; }
+.index-thumb { width: 44px; height: 44px; flex: none; border-radius: 6px; object-fit: cover; background: var(--line); }
+.index-thumb.empty { opacity: .35; }
 .product-head .h1-sub { display: block; font-size: .34em; line-height: 1.4; color: var(--ink); font-weight: 700; margin-top: 4px; }
 .product-head .updated { margin: 6px 0 0; font-size: 14px; }
 .flags:empty { display: none; }
@@ -183,6 +188,9 @@ a { color: inherit; }
 .side-end .link-btn { margin-top: 6px; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; font-size: 13px; color: var(--ink-2); text-decoration: underline; }
 
 @media (max-width: 860px) {
+  .product-head.with-image { grid-template-columns: 1fr; }
+  .product-image { grid-column: 1; grid-row: auto; max-height: 260px; }
+  .product-head.with-image .head-text { grid-row: auto; }
   .layout { grid-template-columns: 1fr; }
   .strip-bar { height: 48px; }
   .stotal dd { font-size: 34px; }
