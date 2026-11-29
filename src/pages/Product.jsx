@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { api, pct, num, STAGE_COLORS, imageUrl } from '../api'
+import { api, pct, num, STAGE_COLORS, imageUrl, bootData, productPath, sizedImage } from '../api'
+import { summaryText } from '../seo.js'
 import { REASONS, REASON_ORDER, ReasonBadge } from '../reasons.jsx'
 
 // { open: bool, n: counter } — bumping n tells every node to open/close.
@@ -68,7 +69,7 @@ function Node({ node, depth, unit, parentName, color, stage }) {
               {node.name}{isItem && node.spec && <span className="spec"> {node.spec}</span>}
             </b>
             {isItem && (node.endReason === 'linked' && linked ? (
-              <Link to={`/products/${linked.id}`} className="reason-link"><ReasonBadge reason="linked" title={`افتح توزيع ${linked.name}${linked.completeness != null ? ` (مكتمل ${pct(linked.completeness)})` : ''}`} /></Link>
+              <Link to={productPath(linked.id)} className="reason-link"><ReasonBadge reason="linked" title={`افتح توزيع ${linked.name}${linked.completeness != null ? ` (مكتمل ${pct(linked.completeness)})` : ''}`} /></Link>
             ) : (
               <ReasonBadge reason={node.endReason} />
             ))}
@@ -94,7 +95,7 @@ function Node({ node, depth, unit, parentName, color, stage }) {
                 </span>
               )}
               {linked && node.endReason !== 'linked' && (
-                <Link className="detail-line" to={`/products/${linked.id}`}>توزيع {linked.name} ←</Link>
+                <Link className="detail-line" to={productPath(linked.id)}>توزيع {linked.name} ←</Link>
               )}
               {(source || node.estimate) && (
                 <span className="detail-line src-line">
@@ -305,7 +306,7 @@ function Suggestions({ list }) {
         {list.map((s, i) => (
           <li key={i} className={s.linkedProduct ? 'ready' : 'planned'}>
             {s.linkedProduct ? (
-              <Link to={`/products/${s.linkedProduct.id}`}>
+              <Link to={productPath(s.linkedProduct.id)}>
                 <b>{s.title}</b>
                 {s.note && <span className="muted">{s.note}</span>}
                 <span className="s-tag go">افتح ←</span>
@@ -334,8 +335,10 @@ function flatten(nodes, path = [], out = []) {
 
 
 export default function Product() {
-  const { id } = useParams()
-  const [data, setData] = useState(null)
+  const id = useParams().id.replace(/\.html$/, '')
+  const boot = bootData()
+  const pre = boot?.page === 'product' && boot.id === id ? boot : null
+  const [data, setData] = useState(pre?.breakdown || null)
   const [error, setError] = useState('')
   const [expand, setExpand] = useState({ open: false, n: 0 })
   const [params, setParams] = useSearchParams()
@@ -348,14 +351,21 @@ export default function Product() {
     if (r) setExpand((e) => ({ open: true, n: e.n + 1 }))
   }
 
-  const [ends, setEnds] = useState(null)
+  const [ends, setEnds] = useState(pre?.ends || null)
   useEffect(() => {
+    if (pre) {
+      // the prerendered page already carried this product's data (also when navigating back to it)
+      setData(pre.breakdown)
+      setEnds(pre.ends)
+      setError('')
+      return
+    }
     setData(null)
     setEnds(null)
     setError('')
     api(`/products/${id}/breakdown`).then(setData).catch((e) => setError(e.message))
     api(`/products/${id}/ends`).then(setEnds).catch(() => setEnds(null))
-  }, [id])
+  }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (error) return <div className="page"><p className="error">{error}</p><Link to="/">ارجع للمنتجات</Link></div>
   if (!data) return <div className="page"><p className="muted">بنحمّل التوزيع…</p></div>
@@ -376,7 +386,7 @@ export default function Product() {
       <header className={`product-head ${product.image ? 'with-image' : ''}`}>
         {product.image && (
           <figure className="product-figure">
-            <img className="product-image" src={imageUrl(product.image)} alt={product.name} />
+            <img className="product-image" src={sizedImage(imageUrl(product.image), 500)} alt={product.name} width="500" height="375" fetchPriority="high" decoding="async" />
             {product.imageCredit && (
               <figcaption>
                 صورة: {[product.imageCredit.author, product.imageCredit.license].filter(Boolean).join(' · ')}
@@ -388,6 +398,7 @@ export default function Product() {
         <div className="head-text">
         <h1>{product.name}<span className="h1-sub">توزيع سعر الـ{unit}</span></h1>
         {product.description && <p className="desc">{product.description}</p>}
+        <p className="summary">{summaryText(product, data.endTotals, children)}</p>
         {product.breakdownDate && <p className="updated muted">تحديث {monthLabel(product.breakdownDate)}</p>}
         <div className="flags">
           {product.status !== 'published' && <span className="flag warn">مسودة</span>}

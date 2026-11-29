@@ -75,6 +75,7 @@ a { color: inherit; }
 .index-thumb { width: 44px; height: 44px; flex: none; border-radius: 6px; object-fit: cover; background: var(--line); }
 .index-thumb.empty { opacity: .35; }
 .product-head .h1-sub { display: block; font-size: .34em; line-height: 1.4; color: var(--ink); font-weight: 700; margin-top: 4px; }
+.product-head .summary { margin: 12px 0 0; max-width: 70ch; font-size: 17px; line-height: 1.8; }
 .product-head .updated { margin: 6px 0 0; font-size: 14px; }
 .flags:empty { display: none; }
 
@@ -113,7 +114,7 @@ a { color: inherit; }
 .tag { font-size: 11px; padding: 1px 7px; border-radius: 10px; border: 1px solid currentColor; background: none; text-decoration: none; font-family: var(--body); line-height: 1.6; }
 .tag.link { color: var(--labor); }
 /* End-of-branch reasons */
-.reason { --r: var(--ink-2); display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; line-height: 1.5; padding: 1px 8px 1px 7px; border-radius: 10px; color: var(--r); border: 1px solid var(--r); background: color-mix(in srgb, var(--r) 10%, transparent); white-space: nowrap; }
+.reason { --r: var(--ink-2); display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; line-height: 1.5; padding: 1px 8px 1px 7px; border-radius: 10px; color: color-mix(in srgb, var(--r) 62%, var(--ink)); border: 1px solid var(--r); background: color-mix(in srgb, var(--r) 10%, transparent); white-space: nowrap; }
 .r-icon { flex: none; }
 .r-labor { --r: var(--labor); }
 .r-energy { --r: var(--energy); }

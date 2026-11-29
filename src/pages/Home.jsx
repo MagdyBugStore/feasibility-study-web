@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api, imageUrl } from '../api'
+import { api, imageUrl, bootData, productPath, sizedImage } from '../api'
 
 export default function Home() {
-  const [cats, setCats] = useState([])
-  const [products, setProducts] = useState([])
+  const pre = bootData()?.page === 'home' ? bootData() : null
+  const [cats, setCats] = useState(pre?.categories || [])
+  const [products, setProducts] = useState(pre?.products || [])
   const [error, setError] = useState('')
 
   useEffect(() => {
+    if (pre) return
     Promise.all([api('/categories'), api('/products?status=published')])
       .then(([c, p]) => { setCats(c); setProducts(p) })
       .catch((e) => setError(e.message))
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="page">
@@ -37,8 +39,8 @@ export default function Home() {
               <ul>
                 {list.map((p) => (
                   <li key={p._id}>
-                    <Link to={`/products/${p._id}`}>
-                      {p.image ? <img className="index-thumb" src={imageUrl(p.image)} alt="" loading="lazy" /> : <span className="index-thumb empty" aria-hidden />}
+                    <Link to={productPath(p._id)}>
+                      {p.image ? <img className="index-thumb" src={sizedImage(imageUrl(p.image), 120)} alt="" width="44" height="44" loading="lazy" decoding="async" /> : <span className="index-thumb empty" aria-hidden />}
                       <span className="index-name">{p.name}</span>
                       <span className="index-meta">
                         لكل {p.unit}
