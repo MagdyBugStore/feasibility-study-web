@@ -13,10 +13,13 @@ function sourceText(n, fallback) {
   return [s.title, s.date, s.note, s.url, n.estimate ? 'تقديري' : ''].filter(Boolean).join(' · ')
 }
 
-// Investor line: «علف مركز 19% بروتين: 0.45 كجم لكل لتر، 14.85% من سعر اللتر (45% من الأعلاف)»
-function itemLine(n, unit, parentName) {
-  const qty = n.quantity != null ? `${num(n.quantity)} ${n.quantityUnit || ''} لكل ${unit}، ` : ''
-  return `${fullName(n)}: ${qty}${pct(n.percentOfTotal)} من سعر الـ${unit}` + (parentName ? ` (${pct(n.percentOfParent)} من ${parentName})` : '')
+// Second, muted line under every node: «0.45 كجم لكل لتر · 14.85% من سعر اللتر · 45% من الأعلاف»
+function detailLine(n, unit, parentName) {
+  const parts = []
+  if (n.quantity != null) parts.push(`${num(n.quantity)} ${n.quantityUnit || ''} لكل ${unit}`.replace(/\s+/g, ' '))
+  parts.push(`${pct(n.percentOfTotal)} من سعر الـ${unit}`)
+  if (parentName) parts.push(`${pct(n.percentOfParent)} من ${parentName}`)
+  return parts.join(' · ')
 }
 
 function GapNote({ node }) {
@@ -48,26 +51,22 @@ function Node({ node, depth, unit, parentName, color }) {
           <span className="leaf-dot" aria-hidden />
         )}
         <span className="node-name" title={tip || undefined}>
-          {isItem ? (
-            <span className="line">{itemLine(node, unit, parentName)}</span>
-          ) : (
-            <>
-              <b>{node.name}</b>
-              {node.spec && <span className="spec"> {node.spec}</span>}
-            </>
-          )}
-          {isItem && (node.endReason === 'linked' && linked ? (
-            <Link to={`/products/${linked.id}`} className="reason-link"><ReasonBadge reason="linked" title={`افتح توزيع ${linked.name}`} /></Link>
-          ) : (
-            <ReasonBadge reason={node.endReason} />
-          ))}
-          {linked && node.endReason !== 'linked' && (
-            <Link className="tag link" to={`/products/${linked.id}`}>توزيع {linked.name} ←</Link>
-          )}
-          {canPop && (
-            <button className="tag src" onClick={() => setShowSrc(!showSrc)} aria-expanded={showSrc}>المصدر</button>
-          )}
-          {!isItem && <GapNote node={node} />}
+          <span className="name-line">
+            <b className="n-title">{node.name}{node.spec && <span className="spec"> {node.spec}</span>}</b>
+            {isItem && (node.endReason === 'linked' && linked ? (
+              <Link to={`/products/${linked.id}`} className="reason-link"><ReasonBadge reason="linked" title={`افتح توزيع ${linked.name}`} /></Link>
+            ) : (
+              <ReasonBadge reason={node.endReason} />
+            ))}
+            {linked && node.endReason !== 'linked' && (
+              <Link className="tag link" to={`/products/${linked.id}`}>توزيع {linked.name} ←</Link>
+            )}
+            {canPop && (
+              <button className="tag src" onClick={() => setShowSrc(!showSrc)} aria-expanded={showSrc}>المصدر</button>
+            )}
+            {!isItem && <GapNote node={node} />}
+          </span>
+          <span className="detail-line">{detailLine(node, unit, parentName)}</span>
         </span>
         <span className="node-local" title="النسبة من الأب المباشر">
           <span className="bar"><i style={{ width: `${Math.min(node.percentOfParent, 100)}%` }} /></span>
