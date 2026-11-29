@@ -10,6 +10,7 @@ createRoot(document.getElementById('root')).render(
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/منتج/:slug" element={<Product />} />
         <Route path="/products/:id" element={<Product />} />
       </Routes>
     </BrowserRouter>

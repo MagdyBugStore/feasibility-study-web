@@ -7,7 +7,14 @@ export const SITE_NAME = 'توزيع سعر المنتج'
 // «لتر» -> «اللتر», for running text.
 export const withAl = (unit) => (String(unit || '').startsWith('ال') ? unit : `ال${unit}`)
 
-export const productPath = (id) => `/products/${id}.html`
+// Product page path: /منتج/<arabic-slug>. Takes a product (or a { id, slug } link); without a slug it falls
+// back to the old /products/<id>, which the server redirects (301) to the slug URL.
+export const productPath = (p) =>
+  p && typeof p === 'object'
+    ? p.slug ? `/منتج/${p.slug}` : `/products/${p.id || p._id}`
+    : `/products/${p}`
+// Absolute, percent-encoded URL (for canonical, sitemap, JSON-LD).
+export const absUrl = (path) => SITE_URL + encodeURI(path)
 
 const trim = (s) => (s.includes('.') ? s.replace(/\.?0+$/, '') : s)
 export const pctText = (n) => trim(Number(n || 0).toFixed(n >= 10 ? 1 : 2)) + '%'

@@ -39,7 +39,7 @@ export default function Home() {
               <ul>
                 {list.map((p) => (
                   <li key={p._id}>
-                    <Link to={productPath(p._id)}>
+                    <Link to={productPath(p)}>
                       {p.image ? <img className="index-thumb" src={sizedImage(imageUrl(p.image), 120)} alt="" width="44" height="44" loading="lazy" decoding="async" /> : <span className="index-thumb empty" aria-hidden />}
                       <span className="index-name">{p.name}</span>
                       <span className="index-meta">

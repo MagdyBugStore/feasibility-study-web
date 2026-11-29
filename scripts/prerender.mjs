@@ -1,13 +1,14 @@
 // Build-time / on-demand prerender: writes real HTML for the home page and every published product,
 // plus sitemap.xml, llms.txt and llms-full.txt, so search engines and AI crawlers read the content
 // without running JavaScript. nginx serves files as-is (try_files $uri), so products are written as
-// /products/<id>.html. React then takes over in the browser, starting from the embedded data.
+// /منتج/<slug>.html (nginx: try_files $uri $uri.html), served at /منتج/<slug>. React then takes over
+// in the browser, starting from the embedded data.
 //
 // Usage: API_URL=http://127.0.0.1:5090 DIST=/var/www/feasibility/web-app/dist node scripts/prerender.mjs
 // Needs dist/spa.html (the plain SPA shell, copied from index.html at build time).
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { SITE_URL, SITE_NAME, productPath, pctText, END_LABELS, END_ORDER, summaryText, metaDescription, withAl, sizedImage } from '../src/seo.js'
+import { SITE_URL, SITE_NAME, productPath, pctText, END_LABELS, END_ORDER, summaryText, metaDescription, withAl, sizedImage, absUrl } from '../src/seo.js'
 
 const API = (process.env.API_URL || 'http://127.0.0.1:5090').replace(/\/$/, '')
 const DIST = path.resolve(process.env.DIST || 'dist')
@@ -82,7 +83,7 @@ function treeHtml(nodes, unit, parentName) {
       const qty = n.quantity != null ? ` · ${esc(n.quantity)} ${esc(n.quantityUnit || '')} لكل ${esc(unit)}` : ''
       const end = !n.children?.length && n.endReason ? ` · ${esc(END_LABELS[n.endReason] || '')}` : ''
       const life = n.endReason === 'rent' && n.lifeYears ? ` · الإهلاك على ${esc(n.lifeYears)} سنة` : ''
-      const link = n.linkedProduct ? ` · <a href="${productPath(n.linkedProduct.id)}">توزيع ${esc(n.linkedProduct.name)}</a>` : ''
+      const link = n.linkedProduct ? ` · <a href="${esc(productPath(n.linkedProduct))}">توزيع ${esc(n.linkedProduct.name)}</a>` : ''
       return `<li><b>${name}</b>: ${share}${qty}${end}${life}${link}${treeHtml(n.children, unit, n.name)}</li>`
     })
     .join('')}</ul>`
@@ -107,7 +108,7 @@ function collectSources(b) {
 function productPage(shell, b, ends, catName) {
   const p = b.product
   const unit = p.unit
-  const url = SITE_URL + productPath(p.id)
+  const url = absUrl(productPath(p))
   const t = b.endTotals || {}
   const summary = summaryText(p, t, b.children)
   const description = metaDescription(p, t)
@@ -157,7 +158,7 @@ ${topItems}
     .map((s) => `<li>${esc([s.title, s.note, s.date].filter(Boolean).join(' · '))}${s.url ? ` — <a href="${esc(s.url)}" rel="noopener">${esc(s.url)}</a>` : ''}</li>`)
     .join('')}</ol></section>
 ${b.suggestions?.length ? `<section><h2>اقتراحات تشوفها</h2><ul>${b.suggestions
-    .map((s) => `<li>${s.linkedProduct ? `<a href="${productPath(s.linkedProduct.id)}">${esc(s.title)}</a>` : esc(s.title)}${s.note ? `: ${esc(s.note)}` : ''}</li>`)
+    .map((s) => `<li>${s.linkedProduct ? `<a href="${esc(productPath(s.linkedProduct))}">${esc(s.title)}</a>` : esc(s.title)}${s.note ? `: ${esc(s.note)}` : ''}</li>`)
     .join('')}</ul></section>` : ''}
 </article>
 </div>`
@@ -218,7 +219,7 @@ ${b.suggestions?.length ? `<section><h2>اقتراحات تشوفها</h2><ul>${
     body,
     ogType: 'article',
     // The page only shows the top places in a tooltip: keep 3 per item so the embedded data stays light.
-    boot: { page: 'product', id: p.id, breakdown: b, ends: ends && { ...ends, types: Object.fromEntries(Object.entries(ends.types).map(([k, t]) => [k, { ...t, items: t.items.map((it) => ({ ...it, places: it.places.slice(0, 3) })) }])) } },
+    boot: { page: 'product', id: p.id, slug: p.slug, breakdown: b, ends: ends && { ...ends, types: Object.fromEntries(Object.entries(ends.types).map(([k, t]) => [k, { ...t, items: t.items.map((it) => ({ ...it, places: it.places.slice(0, 3) })) }])) } },
   })
 }
 
@@ -233,7 +234,7 @@ function homePage(shell, cats, products) {
 <p>السعر اللي الزبون بيدفعه، بيتوزّع على إيه بالظبط؟ كل منتج هنا = 100%، متقسم على مراحل سلسلة القيمة، وكل مرحلة على بنودها الدقيقة بمواصفتها وكميتها. نسب بس، من غير أسعار، لأن الأسعار بتتغير والنسب بتفضل.</p></header>
 <h2>كل المنتجات</h2>
 ${byCat.map(({ c, list }) => `<section><h3>${esc(c.name)}</h3><ul>${list
-    .map((p) => `<li><a href="${productPath(p._id)}">${esc(p.name)}</a> (لكل ${esc(p.unit)})</li>`)
+    .map((p) => `<li><a href="${esc(productPath(p))}">${esc(p.name)}</a> (لكل ${esc(p.unit)})</li>`)
     .join('')}</ul></section>`).join('\n')}
 </div>`
   const jsonld = {
@@ -244,7 +245,7 @@ ${byCat.map(({ c, list }) => `<section><h3>${esc(c.name)}</h3><ul>${list
       {
         '@type': 'ItemList',
         name: 'كل المنتجات',
-        itemListElement: products.map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: p.name, url: SITE_URL + productPath(p._id) })),
+        itemListElement: products.map((p, i) => ({ '@type': 'ListItem', position: i + 1, name: p.name, url: absUrl(productPath(p)) })),
       },
     ],
   }
@@ -272,7 +273,7 @@ function llmsTxt(products, details) {
     '',
     ...products.map((p) => {
       const d = details.get(String(p._id))
-      return `- [${p.name}](${SITE_URL}${productPath(p._id)}): ${d ? summaryText(d.b.product, d.b.endTotals, d.b.children) : ''}`
+      return `- [${p.name}](${absUrl(productPath(p))}): ${d ? summaryText(d.b.product, d.b.endTotals, d.b.children) : ''}`
     }),
     '',
   ]
@@ -301,7 +302,7 @@ function llmsFull(products, details) {
     parts.push(
       [
         `## ${b.product.name} (لكل ${b.product.unit})`,
-        `الرابط: ${SITE_URL}${productPath(p._id)}`,
+        `الرابط: ${absUrl(productPath(p))}`,
         b.product.breakdownDate ? `التحديث: ${monthLabel(b.product.breakdownDate)}` : '',
         '',
         summaryText(b.product, t, b.children),
@@ -326,7 +327,7 @@ function llmsFull(products, details) {
 function sitemap(products) {
   const urls = [
     { loc: SITE_URL + '/', lastmod: isoDate(Math.max(...products.map((p) => +new Date(p.updatedAt || 0)))) },
-    ...products.map((p) => ({ loc: SITE_URL + productPath(p._id), lastmod: isoDate(p.updatedAt) })),
+    ...products.map((p) => ({ loc: absUrl(productPath(p)), lastmod: isoDate(p.updatedAt) })),
   ]
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -351,12 +352,18 @@ async function main() {
   for (const p of products) {
     const [b, ends] = await Promise.all([api(`/products/${p._id}/breakdown`), api(`/products/${p._id}/ends`).catch(() => null)])
     details.set(String(p._id), { b, ends })
-    await writeFileAtomic(path.join(DIST, 'products', `${p._id}.html`), productPage(shell, b, ends, catName.get(String(p.category?._id))))
+    if (!p.slug) {
+      console.error(`skip ${p.name}: no slug yet`)
+      continue
+    }
+    await writeFileAtomic(path.join(DIST, 'منتج', `${p.slug}.html`), productPage(shell, b, ends, catName.get(String(p.category?._id))))
   }
   // Remove pages of products that are no longer published.
-  const keep = new Set(products.map((p) => `${p._id}.html`))
-  for (const f of await fs.readdir(path.join(DIST, 'products')).catch(() => []))
-    if (/^[0-9a-f]{24}\.html$/.test(f) && !keep.has(f)) await fs.rm(path.join(DIST, 'products', f))
+  const keep = new Set(products.filter((p) => p.slug).map((p) => `${p.slug}.html`))
+  for (const f of await fs.readdir(path.join(DIST, 'منتج')).catch(() => []))
+    if (f.endsWith('.html') && !keep.has(f)) await fs.rm(path.join(DIST, 'منتج', f))
+  // Old /products/<id>.html pages: the server now answers those URLs with a 301 to /منتج/<slug>.
+  await fs.rm(path.join(DIST, 'products'), { recursive: true, force: true })
   await writeFileAtomic(path.join(DIST, 'index.html'), homePage(shell, cats, products))
   await writeFileAtomic(path.join(DIST, 'sitemap.xml'), sitemap(products))
   await writeFileAtomic(path.join(DIST, 'llms.txt'), llmsTxt(products, details))

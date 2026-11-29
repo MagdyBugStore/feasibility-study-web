@@ -69,7 +69,7 @@ function Node({ node, depth, unit, parentName, color, stage }) {
               {node.name}{isItem && node.spec && <span className="spec"> {node.spec}</span>}
             </b>
             {isItem && (node.endReason === 'linked' && linked ? (
-              <Link to={productPath(linked.id)} className="reason-link"><ReasonBadge reason="linked" title={`افتح توزيع ${linked.name}${linked.completeness != null ? ` (مكتمل ${pct(linked.completeness)})` : ''}`} /></Link>
+              <Link to={productPath(linked)} className="reason-link"><ReasonBadge reason="linked" title={`افتح توزيع ${linked.name}${linked.completeness != null ? ` (مكتمل ${pct(linked.completeness)})` : ''}`} /></Link>
             ) : (
               <ReasonBadge reason={node.endReason} />
             ))}
@@ -95,7 +95,7 @@ function Node({ node, depth, unit, parentName, color, stage }) {
                 </span>
               )}
               {linked && node.endReason !== 'linked' && (
-                <Link className="detail-line" to={productPath(linked.id)}>توزيع {linked.name} ←</Link>
+                <Link className="detail-line" to={productPath(linked)}>توزيع {linked.name} ←</Link>
               )}
               {(source || node.estimate) && (
                 <span className="detail-line src-line">
@@ -306,7 +306,7 @@ function Suggestions({ list }) {
         {list.map((s, i) => (
           <li key={i} className={s.linkedProduct ? 'ready' : 'planned'}>
             {s.linkedProduct ? (
-              <Link to={productPath(s.linkedProduct.id)}>
+              <Link to={productPath(s.linkedProduct)}>
                 <b>{s.title}</b>
                 {s.note && <span className="muted">{s.note}</span>}
                 <span className="s-tag go">افتح ←</span>
@@ -335,9 +335,11 @@ function flatten(nodes, path = [], out = []) {
 
 
 export default function Product() {
-  const id = useParams().id.replace(/\.html$/, '')
+  const params0 = useParams()
+  // /منتج/<slug> (canonical) or the old /products/<id>; the API accepts either.
+  const id = decodeURIComponent(params0.slug || params0.id || '').replace(/\.html$/, '')
   const boot = bootData()
-  const pre = boot?.page === 'product' && boot.id === id ? boot : null
+  const pre = boot?.page === 'product' && (boot.id === id || boot.slug === id) ? boot : null
   const [data, setData] = useState(pre?.breakdown || null)
   const [error, setError] = useState('')
   const [expand, setExpand] = useState({ open: false, n: 0 })
@@ -363,8 +365,8 @@ export default function Product() {
     setData(null)
     setEnds(null)
     setError('')
-    api(`/products/${id}/breakdown`).then(setData).catch((e) => setError(e.message))
-    api(`/products/${id}/ends`).then(setEnds).catch(() => setEnds(null))
+    api(`/products/${encodeURIComponent(id)}/breakdown`).then(setData).catch((e) => setError(e.message))
+    api(`/products/${encodeURIComponent(id)}/ends`).then(setEnds).catch(() => setEnds(null))
   }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (error) return <div className="page"><p className="error">{error}</p><Link to="/">ارجع للمنتجات</Link></div>
