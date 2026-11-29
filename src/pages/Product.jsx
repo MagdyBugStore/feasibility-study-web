@@ -65,7 +65,7 @@ function Node({ node, depth, unit, parentName, color, stage }) {
               tabIndex={kids.length ? 0 : undefined}
               onKeyDown={(e) => { if (kids.length && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleOpen() } }}
             >
-              {node.name}{node.spec && <span className="spec"> {node.spec}</span>}
+              {node.name}{isItem && node.spec && <span className="spec"> {node.spec}</span>}
             </b>
             {isItem && (node.endReason === 'linked' && linked ? (
               <Link to={`/products/${linked.id}`} className="reason-link"><ReasonBadge reason="linked" title={`افتح توزيع ${linked.name}${linked.completeness != null ? ` (مكتمل ${pct(linked.completeness)})` : ''}`} /></Link>
@@ -83,6 +83,8 @@ function Node({ node, depth, unit, parentName, color, stage }) {
           </span>
           {showDetails && (
             <span className="details">
+              {/* Stages and groups: their spec is a description, shown only on ⓘ. Leaves keep it inline. */}
+              {!isItem && node.spec && <span className="detail-line">{node.spec}</span>}
               {depth > 0 && <span className="detail-line">{detailLine(node, unit, parentName)}</span>}
               {linked && node.endReason !== 'linked' && (
                 <Link className="detail-line" to={`/products/${linked.id}`}>توزيع {linked.name} ←</Link>
@@ -287,8 +289,7 @@ export default function Product() {
         </Focus.Provider>
         </Details.Provider>
         <p className="footnote">
-          كل النسب من السعر النهائي اللي الزبون بيدفعه، من غير أسعار بالجنيه. «من الأب» = نصيب البند من البند اللي فوقه
-          مباشرةً، و«من الكلي» = نصيبه من سعر الـ{unit} كله. دوس ⓘ جنب أي بند، أو «إظهار التفاصيل»، عشان تشوف نسبته من الأب وكميته ومصدره.
+          كل النسب من السعر النهائي اللي الزبون بيدفعه، من غير أسعار بالجنيه. «من المرحلة» = نصيب البند من مرحلته، و«من سعر الـ{unit}» = نصيبه من سعر الـ{unit} كله. دوس ⓘ جنب أي بند، أو «إظهار التفاصيل»، عشان تشوف نسبته من الأب وكميته ومصدره.
         </p>
       </section>
     </div>
