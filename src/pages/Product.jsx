@@ -86,6 +86,13 @@ function Node({ node, depth, unit, parentName, color, stage }) {
               {/* Stages and groups: their spec is a description, shown only on ⓘ. Leaves keep it inline. */}
               {!isItem && node.spec && <span className="detail-line">{node.spec}</span>}
               {depth > 0 && <span className="detail-line">{detailLine(node, unit, parentName)}</span>}
+              {isItem && node.endReason === 'rent' && (
+                <span className="detail-line">
+                  {node.lifeYears
+                    ? `الإهلاك على ${num(node.lifeYears)} ${node.lifeYears <= 10 ? 'سنين' : 'سنة'}: تمن الأصل ÷ ${num(node.lifeYears)} ÷ الإنتاج في السنة`
+                    : 'محسوب بقيمة الإيجار (ما بيتهلكش على سنين)'}
+                </span>
+              )}
               {linked && node.endReason !== 'linked' && (
                 <Link className="detail-line" to={`/products/${linked.id}`}>توزيع {linked.name} ←</Link>
               )}
@@ -244,6 +251,90 @@ function EndItems({ productId, reason, unit, onClose }) {
   )
 }
 
+// Bottom of the page: every source behind the numbers (this product and every product it links to),
+// and the data itself as JSON in the import API's shape.
+function SourcesSection({ productId, name }) {
+  const [data, setData] = useState(null)
+  const [error, setError] = useState('')
+  const [showJson, setShowJson] = useState(false)
+  useEffect(() => {
+    setData(null)
+    api(`/products/${productId}/export`).then(setData).catch((e) => setError(e.message))
+  }, [productId])
+
+  const sources = []
+  if (data) {
+    const byKey = new Map()
+    const add = (src, where) => {
+      if (!src) return
+      const key = src.url || `${src.title || ''}|${src.note || ''}|${src.date || ''}`
+      if (!byKey.has(key)) {
+        byKey.set(key, { ...src, where: [] })
+        sources.push(byKey.get(key))
+      }
+      if (where && !byKey.get(key).where.includes(where)) byKey.get(key).where.push(where)
+    }
+    for (const p of data.products) {
+      for (const src of p.sources || []) add(src, p.name)
+      const walk = (nodes, trail) => nodes.forEach((n) => {
+        if (n.source) add(n.source, [...trail, n.name].join(' › '))
+        if (n.children) walk(n.children, [...trail, n.name])
+      })
+      walk(p.breakdown, [p.name])
+    }
+  }
+  const withUrl = sources.filter((s) => s.url)
+  const json = data ? JSON.stringify(data, null, 2) : ''
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }))
+    const a = Object.assign(document.createElement('a'), { href: url, download: `${name}.json` })
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  return (
+    <section className="sources" aria-labelledby="sources-h">
+      <h2 id="sources-h">المصادر</h2>
+      {error && <p className="error">{error}</p>}
+      {!data && !error && <p className="muted">بنحمّل المصادر…</p>}
+      {data && (
+        <>
+          <p className="muted small">
+            مصادر الأرقام في المنتج ده وفي كل المنتجات المربوطة بيه ({data.products.length} منتج).
+            {withUrl.length === 0 && ' لسه مفيش مصادر منشورة بروابط: النسب الحالية تقديرية لحد ما يتعمل بحث.'}
+          </p>
+          <ol className="src-list">
+            {sources.map((src, i) => (
+              <li key={i}>
+                <div>
+                  {src.title && <b>{src.title}</b>}
+                  {src.date && <span className="muted"> · {src.date}</span>}
+                  {src.note && <span> · {src.note}</span>}
+                </div>
+                {src.url && <a href={src.url} target="_blank" rel="noreferrer noopener" dir="ltr">{src.url}</a>}
+                {src.where.length > 0 && (
+                  <div className="muted small-where">
+                    {src.where.length > 3 ? `${src.where.slice(0, 3).join('، ')} و${src.where.length - 3} غيرهم` : src.where.join('، ')}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ol>
+          <div className="json-tools">
+            <h3>البيانات (JSON)</h3>
+            <p className="muted small">نفس الشكل اللي بيقبله API الاستيراد، فيه المنتج ده وكل المنتجات المربوطة بيه.</p>
+            <div className="tools">
+              <button className="btn" onClick={() => setShowJson(!showJson)} aria-expanded={showJson}>{showJson ? 'إخفاء JSON' : 'عرض JSON'}</button>
+              <button className="btn" onClick={download}>تنزيل JSON</button>
+            </div>
+            {showJson && <pre className="json" dir="ltr">{json}</pre>}
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+
 function flatten(nodes, path = [], out = []) {
   for (const n of nodes) {
     out.push({ ...n, depth: path.length, path: [...path, n.name].join(' › ') })
@@ -356,6 +447,8 @@ export default function Product() {
           كل النسب من السعر النهائي اللي الزبون بيدفعه، من غير أسعار بالجنيه. «من المرحلة» = نصيب البند من مرحلته، و«من سعر الـ{unit}» = نصيبه من سعر الـ{unit} كله. دوس ⓘ جنب أي بند، أو «إظهار التفاصيل»، عشان تشوف نسبته من الأب وكميته ومصدره.
         </p>
       </section>
+
+      <SourcesSection productId={id} name={product.name} />
     </div>
   )
 }

@@ -161,6 +161,15 @@ a { color: inherit; }
 .gap { font-size: 12px; font-weight: 600; color: var(--warn); }
 .bar { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--c, var(--product)); }
+.sources { margin-top: 28px; padding: 18px 20px; background: var(--sheet); border: 1px solid var(--line); border-radius: 6px; }
+.sources h2 { font: 700 22px var(--display); margin: 0; }
+.sources h3 { font: 700 17px var(--display); margin: 0; }
+.src-list { margin: 6px 0 0; padding-inline-start: 22px; }
+.src-list li { padding: 6px 0; border-bottom: 1px dashed var(--line); overflow-wrap: anywhere; }
+.src-list a { font-size: 13px; }
+.small-where { font-size: 12.5px; }
+.json-tools { margin-top: 18px; }
+.json { max-height: 420px; overflow: auto; margin: 10px 0 0; padding: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; text-align: left; white-space: pre; }
 .footnote { font-size: 13px; color: var(--ink-2); margin: 14px 0 0; }
 
 @media (max-width: 860px) {
