@@ -115,18 +115,20 @@ a { color: inherit; }
 .r-icon { flex: none; }
 .r-labor { --r: var(--labor); }
 .r-energy { --r: var(--energy); }
-.r-rent { --r: var(--s4); }
-.r-raw { --r: var(--s8); }
-.r-packaging { --r: var(--s7); }
-.r-service { --r: var(--s5); }
+.r-scattered { --r: var(--scattered); }
 .r-profit { --r: var(--product); }
 .r-linked { --r: var(--s2); }
-.r-pending { --r: var(--ink-2); border-style: dashed; background: transparent; font-style: italic; }
+.r-pending { --r: var(--warn); border-style: dashed; border-width: 1.5px; background: transparent; font-style: italic; }
 .reason-link { text-decoration: none; }
 .reason-link .reason { text-decoration: underline; text-underline-offset: 3px; }
 .reason-legend { margin: 4px 0 14px; padding: 10px 12px; background: var(--paper); border-radius: 4px; font-size: 13px; }
 .reason-legend p { margin: 0 0 6px; }
 .reason-legend ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.complete { margin-top: 18px; max-width: 520px; }
+.complete-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 15px; }
+.complete-head b { color: var(--product); }
+.complete-bar { height: 10px; margin-top: 6px; border-radius: 5px; background: repeating-linear-gradient(-45deg, var(--line) 0 6px, transparent 6px 10px); border: 1px dashed var(--ink-2); overflow: hidden; }
+.complete-bar i { display: block; height: 100%; background: var(--product); }
 .est-note { color: var(--ink-2); font-size: 12px; }
 .item.depth-2 .leaf-dot, .item .leaf-dot { background: var(--c); }
 .gap { font-size: 12px; font-weight: 600; color: var(--warn); }

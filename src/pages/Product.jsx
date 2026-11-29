@@ -94,13 +94,32 @@ function Node({ node, depth, unit, parentName, color }) {
   )
 }
 
+function Completeness({ value }) {
+  if (value == null) return null
+  const v = Math.max(0, Math.min(100, value))
+  return (
+    <div className="complete" title="نصيب السعر اللي فروعه وصلت لنهاية: أجر عمالة، طاقة، هامش ربح، أو مشتّت">
+      <div className="complete-head">
+        <b>{pct(v)} مكتمل التفصيل</b>
+        <span className="muted">الباقي {pct(100 - v)} لسه محتاج تفصيل</span>
+      </div>
+      <div className="complete-bar" role="progressbar" aria-valuenow={v} aria-valuemin={0} aria-valuemax={100}>
+        <i style={{ width: `${v}%` }} />
+      </div>
+    </div>
+  )
+}
+
 function ReasonLegend({ nodes }) {
   const used = new Set(flatten(nodes).filter((n) => !n.children?.length).map((n) => n.endReason || 'pending'))
-  const list = REASON_ORDER.filter((r) => used.has(r))
+  const list = REASON_ORDER.filter((r) => REASONS[r].end || used.has(r))
   if (!list.length) return null
   return (
     <div className="reason-legend">
-      <p className="muted">كل فرع بينتهي عند بند، والعلامة جنبه بتقول ليه الفرع وقف هنا:</p>
+      <p className="muted">
+        الفرع بينتهي بس عند واحد من 4: أجر عمالة، طاقة، هامش ربح، أو بند مشتّت (أقل من 1% من اللي فوقه).
+        أي بند تاني لسه مش نهاية:
+      </p>
       <ul>
         {list.map((r) => (
           <li key={r}><ReasonBadge reason={r} /> <span className="muted">{REASONS[r].hint}</span></li>
@@ -232,6 +251,7 @@ export default function Product() {
           {(product.incomplete || !data.balanced) && <span className="flag warn">غير مكتمل: في مستوى مجموعه مش 100%</span>}
         </div>
         {product.description && <p className="desc">{product.description}</p>}
+        <Completeness value={data.completeness} />
       </header>
 
       <Distribution stages={children} unit={unit} />
