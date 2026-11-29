@@ -68,7 +68,7 @@ function Node({ node, depth, unit, parentName, color }) {
               {node.name}{node.spec && <span className="spec"> {node.spec}</span>}
             </b>
             {isItem && (node.endReason === 'linked' && linked ? (
-              <Link to={`/products/${linked.id}`} className="reason-link"><ReasonBadge reason="linked" title={`افتح توزيع ${linked.name}`} /></Link>
+              <Link to={`/products/${linked.id}`} className="reason-link"><ReasonBadge reason="linked" title={`افتح توزيع ${linked.name}${linked.completeness != null ? ` (مكتمل ${pct(linked.completeness)})` : ''}`} /></Link>
             ) : (
               <ReasonBadge reason={node.endReason} />
             ))}
@@ -121,7 +121,7 @@ function ReasonLegend({ nodes }) {
   return (
     <div className="reason-legend">
       <p className="muted">
-        الفرع بينتهي بس عند واحد من 5: أجر عمالة، طاقة، هامش ربح، إيجار (استخدام أي معدة أو مكان)، أو بند مشتّت (أقل من 1% من اللي فوقه).
+        الفرع بينتهي بس عند واحد من 5: أجر عمالة، طاقة، هامش ربح، إهلاك (استخدام أي معدة أو مكان)، أو بند مشتّت (أقل من 1% من اللي فوقه).
         أي بند تاني لسه مش نهاية:
       </p>
       <ul>
@@ -148,7 +148,7 @@ function EndBar({ totals, completeness, focus, setFocus }) {
     <section className="endbar" aria-label="توزيع السعر حسب نهاية الفرع">
       <div className="endbar-head">
         <b>{pct(completeness)} مكتمل التفصيل</b>
-        <span className="muted">وصل لنهاية: عمالة أو طاقة أو إيجار أو هامش ربح أو مشتّت</span>
+        <span className="muted">وصل لنهاية: عمالة أو طاقة أو إهلاك أو هامش ربح أو مشتّت</span>
       </div>
       <div className="endbar-bar">
         {segs.map(({ r, v }) => (
