@@ -374,7 +374,17 @@ export default function Product() {
       </nav>
 
       <header className={`product-head ${product.image ? 'with-image' : ''}`}>
-        {product.image && <img className="product-image" src={imageUrl(product.image)} alt={product.name} />}
+        {product.image && (
+          <figure className="product-figure">
+            <img className="product-image" src={imageUrl(product.image)} alt={product.name} />
+            {product.imageCredit && (
+              <figcaption>
+                صورة: {[product.imageCredit.author, product.imageCredit.license].filter(Boolean).join(' · ')}
+                {product.imageCredit.source && <> · <a href={product.imageCredit.source} target="_blank" rel="noreferrer noopener">المصدر</a></>}
+              </figcaption>
+            )}
+          </figure>
+        )}
         <div className="head-text">
         <h1>{product.name}<span className="h1-sub">توزيع سعر الـ{unit}</span></h1>
         {product.description && <p className="desc">{product.description}</p>}
