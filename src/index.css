@@ -91,14 +91,15 @@ a { color: inherit; }
 .tools { display: flex; gap: 8px; flex-wrap: wrap; }
 .btn { padding: 6px 14px; border: 1px solid var(--ink); border-radius: 4px; background: transparent; color: inherit; cursor: pointer; font: inherit; font-size: 14px; }
 .btn:hover { background: var(--ink); color: var(--paper); }
-.legend-cols { display: grid; grid-template-columns: 170px; justify-content: end; gap: 8px; font-size: 12px; color: var(--ink-2); }
+.legend-cols { display: grid; grid-template-columns: 76px 170px; justify-content: end; gap: 8px; text-align: end; font-size: 12px; color: var(--ink-2); }
 
 .tree, .tree ul { list-style: none; margin: 0; padding: 0; }
 .tree ul { margin-inline-start: 13px; padding-inline-start: 14px; border-inline-start: 1px solid var(--line); }
-.node-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) 170px; align-items: start; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.node-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) 76px 170px; align-items: start; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
 .depth-0 > .node-row { border-bottom: 2px solid var(--c); }
 .depth-0 > .node-row .n-title { font: 700 19px var(--display); }
-.node-row > .toggle, .node-row > .leaf-dot, .node-row > .node-main { margin-top: 3px; }
+.node-row > .toggle, .node-row > .leaf-dot, .node-row > .node-main, .node-row > .node-stage { margin-top: 3px; }
+.node-stage { font-size: 13.5px; color: var(--ink-2); text-align: end; font-variant-numeric: tabular-nums; padding-top: 1px; }
 .node-main { display: flex; align-items: center; gap: 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
 .node-main b { min-width: 48px; text-align: end; }
 .n-title.clickable { cursor: pointer; }
@@ -145,15 +146,17 @@ a { color: inherit; }
 .footnote { font-size: 13px; color: var(--ink-2); margin: 14px 0 0; }
 
 @media (max-width: 860px) {
-  .node-row { grid-template-columns: 26px minmax(0, 1fr) 90px 56px; }
-  .legend-cols { grid-template-columns: 90px 56px; }
+  .node-row { grid-template-columns: 26px minmax(0, 1fr) 64px 130px; }
+  .legend-cols { grid-template-columns: 64px 130px; }
   .endbar-bar { height: 44px; }
 }
 @media (max-width: 480px) {
   .page { padding: 24px 16px 60px; }
   /* Line 2 already carries both percentages: give the text the full width. */
-  .node-row { grid-template-columns: 26px minmax(0, 1fr) 56px; font-size: 15px; }
-  .node-main .bar, .legend-cols { display: none; }
+  .node-row { grid-template-columns: 26px minmax(0, 1fr) 50px 50px; font-size: 15px; gap: 6px; }
+  .node-main .bar { display: none; }
+  .legend-cols { grid-template-columns: 50px 50px; gap: 6px; font-size: 11px; }
+  .node-stage { font-size: 12.5px; }
   .node-main b { min-width: 0; }
   .tree ul { margin-inline-start: 8px; padding-inline-start: 8px; }
   .detail-line { font-size: 13px; }

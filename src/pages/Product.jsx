@@ -31,7 +31,7 @@ function GapNote({ node }) {
   return <span className="gap">{node.gap < 0 ? `باقي ${pct(-node.gap)}` : `زيادة ${pct(node.gap)}`}</span>
 }
 
-function Node({ node, depth, unit, parentName, color }) {
+function Node({ node, depth, unit, parentName, color, stage }) {
   const expand = useContext(Expand)
   const productSources = useContext(ProductSources)
   const focus = useContext(Focus)
@@ -98,6 +98,9 @@ function Node({ node, depth, unit, parentName, color }) {
             </span>
           )}
         </span>
+        <span className="node-stage" title={stage ? `النسبة من مرحلة «${stage.name}»` : undefined}>
+          {stage && stage.percentOfTotal > 0 ? pct((node.percentOfTotal / stage.percentOfTotal) * 100) : ''}
+        </span>
         <span className="node-main" title={`النسبة من سعر الـ${unit}`}>
           <span className="bar"><i style={{ width: `${Math.min(node.percentOfTotal, 100)}%` }} /></span>
           <b>{pct(node.percentOfTotal)}</b>
@@ -106,7 +109,7 @@ function Node({ node, depth, unit, parentName, color }) {
       {kids.length > 0 && open && (
         <ul>
           {kids.map((c) => (
-            <Node key={c.id || c.name} node={c} depth={depth + 1} unit={unit} parentName={node.name} color={color} />
+            <Node key={c.id || c.name} node={c} depth={depth + 1} unit={unit} parentName={node.name} color={color} stage={stage || node} />
           ))}
         </ul>
       )}
@@ -268,7 +271,7 @@ export default function Product() {
             <button className="btn" onClick={printPdf}>PDF</button>
           </div>
         </div>
-        <div className="legend-cols"><span>من سعر الـ{unit}</span></div>
+        <div className="legend-cols"><span>من المرحلة</span><span>من سعر الـ{unit}</span></div>
         <ReasonLegend nodes={children} />
         <Details.Provider value={details}>
         <Focus.Provider value={focus}>
