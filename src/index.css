@@ -103,6 +103,7 @@ a { color: inherit; }
 .node-name { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .name-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .n-title { font-weight: 500; overflow-wrap: anywhere; }
+.n-title .spec { font-weight: 400; font-family: var(--body); font-size: .9em; }
 .group > .node-row .n-title { font-weight: 700; }
 .detail-line { font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .spec { color: var(--ink-2); }
@@ -146,8 +147,11 @@ a { color: inherit; }
 @media (max-width: 480px) {
   .page { padding: 24px 16px 60px; }
   .node-local .bar { display: none; }
-  .node-row { grid-template-columns: 26px minmax(0, 1fr) 48px 52px; font-size: 14px; }
-  .legend-cols { grid-template-columns: 48px 52px; }
+  /* Line 2 already carries both percentages: give the text the full width. */
+  .node-row { grid-template-columns: 26px minmax(0, 1fr); font-size: 15px; }
+  .node-row > .node-local, .node-row > .node-cum, .legend-cols { display: none; }
+  .tree ul { margin-inline-start: 8px; padding-inline-start: 8px; }
+  .detail-line { font-size: 13px; }
 }
 @media print {
   body { background: #fff; color: #000; }
