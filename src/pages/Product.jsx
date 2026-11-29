@@ -396,7 +396,7 @@ export default function Product() {
           </figure>
         )}
         <div className="head-text">
-        <h1>{product.name}<span className="h1-sub">توزيع سعر الـ{unit}</span></h1>
+        <h1>{product.name}<span className="sr-only">: </span><span className="h1-sub">توزيع سعر الـ{unit}</span></h1>
         {product.description && <p className="desc">{product.description}</p>}
         <p className="summary">{summaryText(product, data.endTotals, children)}</p>
         {product.breakdownDate && <p className="updated muted">تحديث {monthLabel(product.breakdownDate)}</p>}

@@ -137,7 +137,7 @@ function productPage(shell, b, ends, catName) {
 <nav class="crumbs" aria-label="مسار الصفحة"><a href="/">المنتجات</a> / <span>${esc(catName || '')}</span></nav>
 <article>
 <header class="product-head">
-<h1>${esc(p.name)}<span class="h1-sub">توزيع سعر ${esc(withAl(unit))}</span></h1>
+<h1>${esc(p.name)}<span class="h1-sub">: توزيع سعر ${esc(withAl(unit))}</span></h1>
 ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}
 <p class="summary">${esc(summary)}</p>
 ${p.breakdownDate ? `<p class="updated">تحديث ${esc(monthLabel(p.breakdownDate))}</p>` : ''}

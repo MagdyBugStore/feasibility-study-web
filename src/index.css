@@ -33,6 +33,7 @@
 }
 
 * { box-sizing: border-box; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* The static copy (for crawlers and no-JS readers) is replaced by the app; hide it once JS runs. */
 .js #root > .prerendered { display: none; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.7 var(--body); }
